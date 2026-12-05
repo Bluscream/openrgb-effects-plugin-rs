@@ -17,6 +17,7 @@ thiserror.workspace = true
 quick-xml = "0.38"
 regex = "1"
 unicode-normalization = "0.1"
+image = { version = "0.25", default-features = false, features = ["gif"] }
 
 [lints]
 workspace = true

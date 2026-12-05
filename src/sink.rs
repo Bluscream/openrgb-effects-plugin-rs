@@ -85,6 +85,14 @@ impl LedSink for HostSink {
             .show_image(&format!("{}{local}", ids::custom_prefix(effect)), image);
     }
 
+    fn updates(&self, effect: u64, updates: Vec<Update>) {
+        let prefix = ids::custom_prefix(effect);
+        for mut u in updates {
+            u.id = format!("{prefix}{}", u.id);
+            self.host.update_ui(&u);
+        }
+    }
+
     fn measured(&self, effect: u64, draw_ms: f32, uptime_secs: u64) {
         self.host.update_ui(&Update::text(
             ids::page(effect, "time"),

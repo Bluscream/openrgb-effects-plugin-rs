@@ -116,7 +116,7 @@
       "category": "Advanced"
     },
     {
-      "class": "GifPlayer",
+      "class": "GIFPlayer",
       "ui_name": "Gif Player",
       "category": "Special"
     },

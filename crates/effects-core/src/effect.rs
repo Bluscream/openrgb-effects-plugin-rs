@@ -120,4 +120,10 @@ pub trait Effect: Send {
     fn canvas(&mut self) -> Option<(&'static str, Image)> {
         None
     }
+
+    /// Polled after every frame: changes to the effect's own widgets (local ids) caused by
+    /// the frame, like the C++ effects' queued label updates.
+    fn ui_updates(&mut self) -> Vec<Update> {
+        Vec::new()
+    }
 }

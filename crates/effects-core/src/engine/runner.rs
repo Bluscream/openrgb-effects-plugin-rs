@@ -27,6 +27,8 @@ pub trait LedSink: Send + Sync {
     fn measured(&self, effect: u64, draw_ms: f32, uptime_secs: u64);
     /// An image for the canvas `local` in the effect's settings area (e.g. a spectrum graph).
     fn canvas(&self, _effect: u64, _local: &str, _image: &openrgb_plugin_core::ui::Image) {}
+    /// Changes to widgets of the effect's settings area (local ids), e.g. a status label.
+    fn updates(&self, _effect: u64, _updates: Vec<openrgb_plugin_core::ui::Update>) {}
 }
 
 /// A running effect's thread.
@@ -156,6 +158,10 @@ fn run(shared: &Shared, id: u64, stop: &AtomicBool) {
             buffers.extend(taken);
             if let Some((local, image)) = inst.effect.canvas() {
                 shared.sink.canvas(id, local, &image);
+            }
+            let updates = inst.effect.ui_updates();
+            if !updates.is_empty() {
+                shared.sink.updates(id, updates);
             }
             inst.base.fps.max(1)
         };

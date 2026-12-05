@@ -26,6 +26,7 @@ mod custom_marquee;
 mod double_rotating_rainbow;
 mod fill;
 mod fractal_motion;
+mod gif_player;
 mod gradient_wave;
 mod hypnotoad;
 mod lightning;
@@ -52,6 +53,7 @@ mod sparkle_fade;
 mod spectrum_cycling;
 mod spiral;
 mod stack;
+mod starry_night;
 mod sunrise;
 mod swap;
 mod swirl_circles;
@@ -137,4 +139,6 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(mask::Mask),
     entry!(bouncing_ball::BouncingBall),
     entry!(text_marquee::TextMarquee),
+    entry!(starry_night::StarryNight),
+    entry!(gif_player::GifPlayer),
 ];

@@ -7,7 +7,7 @@ use crate::effect::{Effect, Ids, StepContext, UiCtx};
 use crate::info::{Base, Category, EffectInfo};
 use crate::zone::Zone;
 use fastrand::Rng;
-use openrgb_plugin_core::ui::{Event, Item, ListRow, ListView, Panel, Tool};
+use openrgb_plugin_core::ui::{Event, Item, ListRow, ListView, Panel, Tool, Update};
 use serde_json::{Value, json};
 
 pub(crate) static INFO: EffectInfo = EffectInfo {
@@ -57,6 +57,8 @@ pub struct CustomBlink {
     current: Option<usize>,
     chosen: usize,
     list_selection: Option<usize>,
+    /// `CurrentPatternChanged` was emitted; the label is refreshed after the frame
+    label_dirty: bool,
 }
 
 impl Default for CustomBlink {
@@ -72,6 +74,7 @@ impl Default for CustomBlink {
             current: None,
             chosen: 0,
             list_selection: None,
+            label_dirty: false,
         }
     }
 }
@@ -82,6 +85,14 @@ fn imod(v: f64, m: i32) -> i32 {
 }
 
 impl CustomBlink {
+    /// The "Current pattern" label text.
+    fn current_text(&self) -> String {
+        format!(
+            "Current pattern: {}",
+            self.current.map_or("-", |p| PATTERNS[p])
+        )
+    }
+
     /// `colors[even ? a : b]`.
     fn pick(&self, a: usize, b: usize) -> Color {
         self.colors[if self.even { a } else { b }]
@@ -181,7 +192,10 @@ impl Effect for CustomBlink {
 
     fn step(&mut self, ctx: &mut StepContext<'_>, zones: &mut [Zone<'_>]) {
         if self.selected.is_empty() {
-            self.current = None;
+            if self.current.is_some() {
+                self.current = None;
+                self.label_dirty = true;
+            }
             return;
         }
         let b = ctx.base;
@@ -195,6 +209,7 @@ impl Effect for CustomBlink {
             } else {
                 self.colors = std::array::from_fn(|i| b.color(i));
             }
+            self.label_dirty = true;
         }
         self.current = Some(pattern);
         let u = |x: usize| u32::try_from(x).unwrap_or(u32::MAX);
@@ -242,6 +257,14 @@ impl Effect for CustomBlink {
         }
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        if !std::mem::take(&mut self.label_dirty) {
+            return Vec::new();
+        }
+        // OnCurrentPatternChanged: ui->current->setText(current_pattern)
+        vec![Update::text("current", self.current_text())]
+    }
+
     fn ui(&self, ids: &Ids) -> Vec<Item> {
         let tool = |id: &str, label: &str, tooltip: &str| {
             Item::Tool(Tool {
@@ -257,7 +280,7 @@ impl Effect for CustomBlink {
                 ..Panel::default()
             })
         };
-        let current = self.current.map_or("-", |p| PATTERNS[p]);
+        let current = self.current_text();
         vec![
             row(vec![
                 combo(ids.id("patterns"), "", &PATTERNS, self.chosen),
@@ -290,7 +313,7 @@ impl Effect for CustomBlink {
             ]),
             Item::Label {
                 id: ids.id("current"),
-                text: format!("Current pattern: {current}"),
+                text: current,
             },
             Item::Button {
                 id: ids.id("reset"),
@@ -358,5 +381,30 @@ impl Effect for CustomBlink {
         if changed {
             ui.rebuild();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::Harness;
+    use crate::zone::ZoneShape;
+    use serde_json::json;
+
+    #[test]
+    fn the_current_pattern_label_follows_the_frames() {
+        let mut h = Harness::new("CustomBlink", vec![ZoneShape::linear(4)]);
+        assert!(h.effect.ui_updates().is_empty());
+        h.effect
+            .load(&json!({"pattern_list": [super::PATTERNS[0]]}));
+        h.frames(1);
+        let updates = h.effect.ui_updates();
+        assert_eq!(updates.len(), 1);
+        assert_eq!(updates[0].id, "current");
+        assert_eq!(
+            updates[0].text.as_deref(),
+            Some(format!("Current pattern: {}", super::PATTERNS[0]).as_str())
+        );
+        h.frames(1);
+        assert!(h.effect.ui_updates().is_empty(), "only changes are sent");
     }
 }

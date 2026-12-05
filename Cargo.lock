@@ -1607,6 +1607,7 @@ name = "openrgb-effects-core"
 version = "0.1.0"
 dependencies = [
  "fastrand",
+ "image",
  "openrgb-plugin-core",
  "quick-xml 0.38.4",
  "regex",

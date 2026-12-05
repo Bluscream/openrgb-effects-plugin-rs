@@ -5,14 +5,14 @@ use super::common::{
     colors_item, colors_json, combo, event_colors, event_slider, get, get_clamped, json_colors,
     picker_colors, slider,
 };
-use crate::color::Color;
+use crate::color::{Color, to_hex};
 use crate::cpp;
 use crate::effect::{Effect, Ids, StepContext, UiCtx};
 use crate::info::{Base, Category, EffectInfo};
 use crate::qt_gradient::linear_row;
 use crate::zone::Zone;
 use fastrand::Rng;
-use openrgb_plugin_core::ui::{Event, Item};
+use openrgb_plugin_core::ui::{Canvas, Event, Image, Item, Update};
 use serde_json::{Value, json};
 
 pub(crate) static INFO: EffectInfo = EffectInfo {
@@ -108,6 +108,8 @@ pub struct CustomGradientWave {
     progress: f64,
     colors: Vec<Color>,
     gradient: Vec<Color>,
+    /// The preview needs redrawing (sent through `canvas` on the next frame)
+    gradient_dirty: bool,
     spread: i32,
     /// 0–3, or −1 after an out-of-range index (draws the gradient's first pixel)
     direction: i32,
@@ -121,6 +123,7 @@ impl Default for CustomGradientWave {
             progress: 0.0,
             colors: Vec::new(),
             gradient: Vec::new(),
+            gradient_dirty: true,
             spread: 100,
             direction: 0,
             height: 50,
@@ -149,6 +152,11 @@ impl CustomGradientWave {
             })
             .collect();
         self.gradient = linear_row(&stops, 100);
+        self.gradient_dirty = true;
+    }
+
+    fn gradient_image(&self) -> Image {
+        Image::from_colors(100, 1, &self.gradient)
     }
 
     /// The preset matching the colours, else "Custom" (`SyncPresetSelection`).
@@ -228,6 +236,14 @@ impl Effect for CustomGradientWave {
         self.progress += 0.01 * f64::from(b.speed) / f64::from(b.fps_f32());
     }
 
+    fn canvas(&mut self) -> Option<(&'static str, Image)> {
+        if self.gradient_dirty {
+            self.gradient_dirty = false;
+            return Some(("gradient", self.gradient_image()));
+        }
+        None
+    }
+
     fn save(&self) -> Value {
         json!({
             "colors": colors_json(&self.colors),
@@ -261,6 +277,14 @@ impl Effect for CustomGradientWave {
         presets.push("Custom");
         let mut items = vec![
             colors_item(ids.id("colors"), "Colors", &self.colors),
+            // The `gradient` label showing the 100 x 1 gradient image.
+            Item::Canvas(Canvas {
+                id: ids.id("gradient"),
+                width: 100,
+                height: 12,
+                scale: true,
+                ..Canvas::default()
+            }),
             combo(ids.id("preset"), "Preset", &presets, self.preset_index()),
             combo(
                 ids.id("direction"),
@@ -279,14 +303,18 @@ impl Effect for CustomGradientWave {
         match event.id.as_str() {
             "colors" => {
                 self.set_colors(event_colors(event.value.as_ref()));
-                ui.rebuild();
+                // SyncPresetSelection
+                ui.update(Update::value("preset", self.preset_index()));
+                ui.show_image("gradient", &self.gradient_image());
             }
             "preset" => {
                 if let Some(i) = event_slider::<usize>(event, 0, 12)
                     && i < PRESETS.len()
                 {
                     self.set_colors(preset_colors(i));
-                    ui.rebuild();
+                    let hex: Vec<String> = self.colors.iter().map(|c| to_hex(*c)).collect();
+                    ui.update(Update::value("colors", hex));
+                    ui.show_image("gradient", &self.gradient_image());
                 }
             }
             "direction" => self.direction = event_slider(event, 0, 3).unwrap_or(self.direction),
