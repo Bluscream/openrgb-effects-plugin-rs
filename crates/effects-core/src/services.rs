@@ -73,6 +73,19 @@ pub struct NowPlaying {
     pub album: String,
     /// Album-art palette, vibrant colour first
     pub palette: Vec<crate::color::Color>,
+    /// A small copy of the album art for display (empty when unknown)
+    pub thumbnail: Thumbnail,
+}
+
+/// A small RGBA8 image, row by row.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Thumbnail {
+    /// Width in pixels
+    pub width: u32,
+    /// Height in pixels
+    pub height: u32,
+    /// `width * height * 4` bytes
+    pub rgba: Vec<u8>,
 }
 
 /// The now-playing source (`NowPlayingService`).

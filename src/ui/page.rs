@@ -7,8 +7,11 @@ use crate::state::State;
 use effects_core::color::{from_hex, to_hex};
 use effects_core::engine::Instance;
 use effects_core::info::BaseField;
+use effects_core::services::NowPlaying;
 use effects_core::{Ids, color::Color};
-use openrgb_plugin::ui::{ColorPick, Event, Item, Menu, MenuEntry, Page, Panel, Slider, Update};
+use openrgb_plugin::ui::{
+    Canvas, ColorPick, Event, Image, Item, Menu, MenuEntry, Page, Panel, Slider, Update,
+};
 
 const PAGE: &str = "OpenRGBEffectPage";
 const HEADER: &str = "EffectTabHeader";
@@ -167,7 +170,121 @@ fn info_items(id: u64, inst: &Instance, open: bool) -> Vec<Item> {
             format!("<i>{}</i>", t(info.class_name, info.description)),
         ),
         label(ids::page(id, "time"), "-"),
+        now_playing_row(id),
     ]
+}
+
+/// "Now playing" in the header foldout: art, track text and palette swatches. Filled (and
+/// kept current) by [`show_now_playing`].
+fn now_playing_row(id: u64) -> Item {
+    Item::Panel(Panel {
+        id: ids::page(id, "np"),
+        horizontal: true,
+        items: vec![
+            Item::Canvas(Canvas {
+                id: ids::page(id, "np.art"),
+                width: 64,
+                height: 64,
+                scale: true,
+                fill: true,
+                ..Canvas::default()
+            }),
+            Item::Panel(Panel {
+                stretch: true,
+                items: vec![
+                    label(ids::page(id, "np.text"), "-"),
+                    Item::Canvas(Canvas {
+                        id: ids::page(id, "np.palette"),
+                        width: 96,
+                        height: 16,
+                        scale: true,
+                        fill: true,
+                        ..Canvas::default()
+                    }),
+                ],
+                ..Panel::default()
+            }),
+        ],
+        ..Panel::default()
+    })
+}
+
+/// The foldout's track text: title, artist, album, or "Nothing playing".
+#[must_use]
+pub fn now_playing_text(np: &NowPlaying) -> String {
+    if !np.valid || (np.title.is_empty() && np.artist.is_empty()) {
+        return t(PAGE, "Nothing playing");
+    }
+    let esc = |s: &str| {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+    };
+    let mut lines = vec![format!(
+        "{}: <b>{}</b>",
+        t(PAGE, "Now playing"),
+        esc(&np.title)
+    )];
+    for part in [&np.artist, &np.album] {
+        if !part.is_empty() {
+            lines.push(esc(part));
+        }
+    }
+    lines.join("<br/>")
+}
+
+/// Shows the current track in effect `id`'s foldout (when it is open).
+pub fn show_now_playing(state: &State, id: u64) {
+    if !state.info_open.contains(&id) {
+        return;
+    }
+    let np = state.engine.services().now_playing();
+    state.host.update_ui(&Update::text(
+        ids::page(id, "np.text"),
+        now_playing_text(&np),
+    ));
+    let has_art = np.valid && !np.thumbnail.rgba.is_empty();
+    state
+        .host
+        .update_ui(&Update::visible(ids::page(id, "np.art"), has_art));
+    state.host.update_ui(&Update::visible(
+        ids::page(id, "np.palette"),
+        np.valid && !np.palette.is_empty(),
+    ));
+    if has_art {
+        state.host.show_image(
+            &ids::page(id, "np.art"),
+            &Image {
+                width: np.thumbnail.width,
+                height: np.thumbnail.height,
+                rgba: np.thumbnail.rgba.clone(),
+            },
+        );
+    }
+    if !np.palette.is_empty() {
+        let width = u32::try_from(np.palette.len()).unwrap_or(1);
+        state.host.show_image(
+            &ids::page(id, "np.palette"),
+            &Image::from_colors(width, 1, &np.palette),
+        );
+    }
+}
+
+/// [`show_now_playing`] for every effect (after a track change).
+pub fn show_now_playing_all(state: &State) {
+    for id in state.engine.ids() {
+        show_now_playing(state, id);
+    }
+}
+
+/// Shows `colors` in effect `id`'s colour pickers (the target of an album-colour fade).
+pub fn show_colors(state: &State, id: u64, colors: &[Color]) {
+    for (i, c) in colors.iter().enumerate() {
+        state.host.update_ui(&Update::value(
+            ids::page(id, &format!("color{i}")),
+            to_hex(*c),
+        ));
+    }
 }
 
 fn patterns_menu(id: u64) -> Item {
@@ -290,6 +407,15 @@ fn common(id: u64, inst: &Instance) -> Vec<Item> {
                 "Replace these colours with the album art palette whenever the track changes",
             ),
         });
+        colors.push(Item::Check {
+            id: ids::page(id, "album_dominant"),
+            label: t(PAGE, "Dominant colour only"),
+            value: b.album_dominant,
+            tooltip: t(
+                PAGE,
+                "With now-playing colours: every colour takes the album's main colour",
+            ),
+        });
         rows.push(Item::Panel(Panel {
             id: ids::page(id, "colors"),
             label: t(PAGE, "Colors"),
@@ -319,20 +445,6 @@ fn common(id: u64, inst: &Instance) -> Vec<Item> {
         }));
     }
     rows
-}
-
-/// Re-sends the colour pickers (after the now-playing palette or a pattern changed them).
-pub fn sync_colors(state: &State, id: u64) {
-    let colors = state
-        .engine
-        .with(id, |i| i.base.user_colors.clone())
-        .unwrap_or_default();
-    for (i, c) in colors.iter().enumerate() {
-        state.host.update_ui(&Update::value(
-            ids::page(id, &format!("color{i}")),
-            to_hex(*c),
-        ));
-    }
 }
 
 /// Rebuilds a page's panels in the current language.
@@ -399,6 +511,20 @@ pub fn on_event(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
 
 fn on_other(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
     match item {
+        "album_dominant" => {
+            let on = event.value_bool().unwrap_or(false);
+            let using = state
+                .engine
+                .with(id, |i| {
+                    i.base.album_dominant = on;
+                    i.base.now_playing
+                })
+                .unwrap_or(false);
+            if using {
+                crate::nowplaying::apply_palette(state, id);
+            }
+            false
+        }
         "random" | "onlyfirst" | "nowplaying" => {
             let on = event.value_bool().unwrap_or(false);
             let field = match item {
@@ -450,6 +576,7 @@ fn on_other(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
                 ids::page(id, "info"),
                 info_glyph(open).to_string(),
             ));
+            show_now_playing(state, id);
             false
         }
         _ => on_color_or_window(state, id, item, event),
@@ -496,6 +623,21 @@ fn on_custom(state: &State, id: u64, local: &str, event: &Event) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn now_playing_text_lists_the_track_or_says_nothing_plays() {
+        assert_eq!(now_playing_text(&NowPlaying::default()), "Nothing playing");
+        let np = NowPlaying {
+            valid: true,
+            title: "A <b>".into(),
+            artist: "B & C".into(),
+            ..NowPlaying::default()
+        };
+        assert_eq!(
+            now_playing_text(&np),
+            "Now playing: <b>A &lt;b&gt;</b><br/>B &amp; C"
+        );
+    }
 
     #[test]
     fn the_running_indicator_uses_the_cpp_glyphs() {

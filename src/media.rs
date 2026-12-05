@@ -4,7 +4,7 @@
 //! session bus (`openrgb-effects-mpris`); other platforms report nothing.
 
 use effects_core::palette::{PALETTE_SIZE, Rgba, extract_for_lighting};
-use effects_core::services::{MediaService, NowPlaying};
+use effects_core::services::{MediaService, NowPlaying, Thumbnail};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
@@ -96,13 +96,16 @@ fn run(current: &Mutex<NowPlaying>, stop: &AtomicBool, on_change: &OnChange) {
         }
         let art_changed = need_art && q.art.is_some();
         if new_track || art_changed || q.info.playing != last.info.playing {
-            q.info.palette = if art_changed || new_track {
-                q.art
-                    .as_ref()
-                    .map(|a| extract_for_lighting(a, PALETTE_SIZE))
-                    .unwrap_or_default()
+            (q.info.palette, q.info.thumbnail) = if art_changed || new_track {
+                (
+                    q.art
+                        .as_ref()
+                        .map(|a| extract_for_lighting(a, PALETTE_SIZE))
+                        .unwrap_or_default(),
+                    q.art.as_ref().map(thumbnail).unwrap_or_default(),
+                )
             } else {
-                last.info.palette.clone()
+                (last.info.palette.clone(), last.info.thumbnail.clone())
             };
             *current.lock().unwrap_or_else(PoisonError::into_inner) = q.info.clone();
             last = q;
@@ -115,6 +118,30 @@ fn run(current: &Mutex<NowPlaying>, stop: &AtomicBool, on_change: &OnChange) {
             std::thread::sleep(Duration::from_millis(STOP_SLICE_MS));
             waited += STOP_SLICE_MS;
         }
+    }
+}
+
+/// Side of the album-art thumbnail shown in the effect headers, in pixels.
+const THUMB_SIZE: u32 = 64;
+
+/// A `THUMB_SIZE` square copy of the art for display (stretched, like a scaled `QLabel`).
+fn thumbnail(art: &Rgba) -> Thumbnail {
+    let (Ok(w), Ok(h)) = (u32::try_from(art.width), u32::try_from(art.height)) else {
+        return Thumbnail::default();
+    };
+    let Some(img) = image::RgbaImage::from_raw(w, h, art.data.clone()) else {
+        return Thumbnail::default();
+    };
+    let small = image::imageops::resize(
+        &img,
+        THUMB_SIZE,
+        THUMB_SIZE,
+        image::imageops::FilterType::Triangle,
+    );
+    Thumbnail {
+        width: THUMB_SIZE,
+        height: THUMB_SIZE,
+        rgba: small.into_raw(),
     }
 }
 
@@ -205,6 +232,7 @@ mod backend {
             artist: text(props.Artist()),
             album: text(props.AlbumTitle()),
             palette: Vec::new(),
+            thumbnail: effects_core::services::Thumbnail::default(),
         };
         let art = if want_art {
             props.Thumbnail().ok().as_ref().and_then(thumbnail)
@@ -247,6 +275,7 @@ mod backend {
                 artist: t.artist,
                 album: t.album,
                 palette: Vec::new(),
+                thumbnail: effects_core::services::Thumbnail::default(),
             },
             art,
         })
