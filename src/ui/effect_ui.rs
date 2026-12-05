@@ -1,0 +1,77 @@
+//! [`UiCtx`] for effects: scopes their item ids and forwards updates, windows and dialogs to
+//! OpenRGB.
+
+use crate::state::State;
+use effects_core::{Ids, UiCtx};
+use openrgb_plugin::Host;
+use openrgb_plugin::ui::{FileDialog, Update, Window};
+use std::path::PathBuf;
+
+/// The context an effect's `on_ui` runs with.
+pub struct EffectUi {
+    host: Host,
+    ids: Ids,
+    settings_dir: Option<PathBuf>,
+    updates: Vec<Update>,
+    rebuild: bool,
+}
+
+impl EffectUi {
+    /// A context for the effect whose ids start with `ids`' prefix.
+    pub fn new(state: &State, ids: Ids) -> Self {
+        Self {
+            host: state.host.clone(),
+            ids,
+            settings_dir: state.files.as_ref().map(|f| f.root().to_path_buf()),
+            updates: Vec::new(),
+            rebuild: false,
+        }
+    }
+
+    /// Whether the effect asked for its settings area to be rebuilt.
+    pub fn rebuild_requested(&self) -> bool {
+        self.rebuild
+    }
+
+    /// Sends the collected updates.
+    pub fn flush(&mut self) {
+        for u in self.updates.drain(..) {
+            self.host.update_ui(&u);
+        }
+    }
+}
+
+impl UiCtx for EffectUi {
+    fn ids(&self) -> &Ids {
+        &self.ids
+    }
+
+    fn update(&mut self, mut update: Update) {
+        update.id = self.ids.id(&update.id);
+        self.updates.push(update);
+    }
+
+    fn rebuild(&mut self) {
+        self.rebuild = true;
+    }
+
+    fn open_window(&mut self, window: Window) {
+        self.host.open_window(&window);
+    }
+
+    fn close_window(&mut self, id: &str) {
+        self.host.close_window(id);
+    }
+
+    fn pick_file(&mut self, dialog: &FileDialog) -> Option<PathBuf> {
+        self.host.pick_file(dialog)
+    }
+
+    fn open_url(&mut self, url: &str) {
+        self.host.open_url(url);
+    }
+
+    fn settings_dir(&self) -> Option<PathBuf> {
+        self.settings_dir.clone()
+    }
+}

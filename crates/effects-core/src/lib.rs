@@ -6,10 +6,13 @@ pub mod color;
 pub mod cpp;
 pub mod effect;
 pub mod effects;
+pub mod engine;
 pub mod info;
+pub mod json;
 pub mod qt_gradient;
 pub mod registry;
 pub mod services;
+pub mod settings;
 pub mod testing;
 pub mod zone;
 
@@ -18,3 +21,4 @@ pub use effect::{Effect, Ids, StepContext, UiCtx};
 pub use info::{Base, BaseField, Category, EffectInfo};
 pub use services::Services;
 pub use zone::{Adjust, Zone, ZoneShape, ZoneType};
+pub mod i18n;

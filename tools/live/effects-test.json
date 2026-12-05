@@ -1,0 +1,52 @@
+{
+    "profile_name": "effects-test",
+    "profile_version": 6,
+    "controllers": [],
+    "plugins": {
+        "OpenRGB Effects Plugin": {
+            "version": 2,
+            "Effects": [
+                {
+                    "EffectClassName": "RainbowWave",
+                    "CustomName": "",
+                    "FPS": 60,
+                    "Speed": 40,
+                    "Slider2Val": 10,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "Brightness": 100,
+                    "Temperature": 0,
+                    "Tint": 0,
+                    "AutoStart": true,
+                    "SelectAll": true,
+                    "ControllerZones": []
+                },
+                {
+                    "EffectClassName": "Comet",
+                    "CustomName": "My comet",
+                    "FPS": 30,
+                    "Speed": 25,
+                    "Slider2Val": 50,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "UserColors": [16711680],
+                    "AutoStart": false,
+                    "SelectAll": false,
+                    "ControllerZones": []
+                },
+                {
+                    "EffectClassName": "Breathing",
+                    "FPS": 60,
+                    "Speed": 100,
+                    "Slider2Val": 1,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "AutoStart": false,
+                    "SelectAll": false,
+                    "ControllerZones": [],
+                    "CustomSettings": {"colors": [255, 65280, 16711680]}
+                }
+            ]
+        }
+    }
+}

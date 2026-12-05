@@ -1,0 +1,304 @@
+//! One effect on its tab: the effect, its shared settings and its JSON form
+//! (`RGBEffect::ToJson`, `OpenRGBEffectTab::LoadEffect`, `OpenRGBEffectPage::ApplyJson`).
+
+use crate::color::Color;
+use crate::effect::Effect;
+use crate::effects::{colors_json, json_colors};
+use crate::info::{Base, BaseField, EffectInfo};
+use crate::registry;
+use fastrand::Rng;
+use serde_json::{Map, Value};
+
+/// An effect instance.
+pub struct Instance {
+    /// Unique within the session
+    pub id: u64,
+    /// The effect
+    pub effect: Box<dyn Effect>,
+    /// Its shared settings
+    pub base: Base,
+    /// Name given with "Rename" (empty: the effect's name)
+    pub custom_name: String,
+    /// Random numbers for this instance
+    pub rng: Rng,
+}
+
+impl std::fmt::Debug for Instance {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Instance")
+            .field("id", &self.id)
+            .field("class", &self.info().class_name)
+            .finish_non_exhaustive()
+    }
+}
+
+/// How [`Instance::apply_json`] treats missing keys.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Source {
+    /// A profile (`LoadEffect`): missing brightness, temperature and tint reset to defaults
+    Profile,
+    /// A pattern file or the JSON editor (`ApplyJson`): missing keys keep their values
+    Pattern,
+}
+
+fn int(v: &Value, key: &str) -> Option<i64> {
+    v.get(key).and_then(Value::as_i64)
+}
+
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped to u32 range
+fn uint(v: &Value, key: &str) -> Option<u32> {
+    int(v, key).map(|n| n.clamp(0, i64::from(u32::MAX)) as u32)
+}
+
+#[allow(clippy::cast_possible_truncation)] // clamped to i32 range
+fn sint(v: &Value, key: &str) -> Option<i32> {
+    int(v, key).map(|n| n.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32)
+}
+
+impl Instance {
+    /// A new instance of `class_name` with its constructor defaults.
+    #[must_use]
+    pub fn new(class_name: &str, id: u64, seed: u64) -> Option<Self> {
+        let mut rng = Rng::with_seed(seed);
+        let (effect, base) = registry::create(class_name, &mut rng)?;
+        Some(Self {
+            id,
+            effect,
+            base,
+            custom_name: String::new(),
+            rng,
+        })
+    }
+
+    /// Static metadata.
+    #[must_use]
+    pub fn info(&self) -> &'static EffectInfo {
+        self.effect.info()
+    }
+
+    /// The tab name: the custom name, or the effect's name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        if self.custom_name.is_empty() {
+            self.info().ui_name
+        } else {
+            &self.custom_name
+        }
+    }
+
+    /// Changes a shared setting and tells the effect (the C++ setters).
+    pub fn set(&mut self, field: BaseField, apply: impl FnOnce(&mut Base)) {
+        apply(&mut self.base);
+        self.effect.base_changed(field, &self.base, &mut self.rng);
+    }
+
+    /// Re-announces every shared setting, in the order `LoadEffect` and the effect page set
+    /// them, after the page clamps them into the slider ranges.
+    pub fn announce(&mut self) {
+        self.base.clamp_to(self.info());
+        for field in [
+            BaseField::Fps,
+            BaseField::UserColors,
+            BaseField::Speed,
+            BaseField::Slider2,
+            BaseField::Random,
+            BaseField::OnlyFirst,
+            BaseField::Brightness,
+            BaseField::Temperature,
+            BaseField::Tint,
+        ] {
+            self.effect.base_changed(field, &self.base, &mut self.rng);
+        }
+    }
+
+    /// `ToJson` (profiles) or `OpenRGBEffectPage::ToJson` (patterns, without the name).
+    #[must_use]
+    pub fn to_json(&self, with_name: bool) -> Value {
+        let b = &self.base;
+        let mut j = Map::new();
+        j.insert("EffectClassName".into(), self.info().class_name.into());
+        if with_name {
+            j.insert("CustomName".into(), self.custom_name.clone().into());
+        }
+        j.insert("FPS".into(), b.fps.into());
+        j.insert("Speed".into(), b.speed.into());
+        j.insert("Slider2Val".into(), b.slider2.into());
+        j.insert("RandomColors".into(), b.random.into());
+        j.insert("AllowOnlyFirst".into(), b.only_first.into());
+        j.insert("Brightness".into(), b.brightness.into());
+        j.insert("Temperature".into(), b.temperature.into());
+        j.insert("Tint".into(), b.tint.into());
+        j.insert("UseNowPlayingColors".into(), b.now_playing.into());
+        if !b.user_colors.is_empty() {
+            j.insert("UserColors".into(), colors_json(&b.user_colors));
+        }
+        if self.info().has_custom_settings {
+            j.insert("CustomSettings".into(), self.effect.save());
+        }
+        Value::Object(j)
+    }
+
+    /// Applies saved settings. Lenient where the C++ throws: a missing required key keeps
+    /// the current value instead of dropping the effect.
+    pub fn apply_json(&mut self, v: &Value, source: Source) {
+        let b = &mut self.base;
+        if let Some(n) = uint(v, "FPS") {
+            b.fps = n;
+        }
+        if let Some(colors) = v.get("UserColors").and_then(json_colors) {
+            b.user_colors = colors;
+        } else if source == Source::Profile {
+            b.user_colors = Vec::new();
+        }
+        if let Some(n) = uint(v, "Speed") {
+            b.speed = n;
+        }
+        if let Some(n) = uint(v, "Slider2Val") {
+            b.slider2 = n;
+        }
+        if let Some(r) = v.get("RandomColors").and_then(Value::as_bool) {
+            b.random = r;
+        }
+        if let Some(r) = v.get("AllowOnlyFirst").and_then(Value::as_bool) {
+            b.only_first = r;
+        }
+        if let Some(r) = v.get("UseNowPlayingColors").and_then(Value::as_bool) {
+            b.now_playing = r;
+        }
+        let defaults = source == Source::Profile;
+        match uint(v, "Brightness") {
+            Some(n) => b.brightness = n,
+            None if defaults => b.brightness = 100,
+            None => {}
+        }
+        match sint(v, "Temperature") {
+            Some(n) => b.temperature = n,
+            None if defaults => b.temperature = 0,
+            None => {}
+        }
+        match sint(v, "Tint") {
+            Some(n) => b.tint = n,
+            None if defaults => b.tint = 0,
+            None => {}
+        }
+        if source == Source::Profile
+            && let Some(name) = v.get("CustomName").and_then(Value::as_str)
+        {
+            name.clone_into(&mut self.custom_name);
+        }
+        if let Some(custom) = v.get("CustomSettings") {
+            self.effect.load(custom);
+        }
+        self.announce();
+    }
+
+    /// Defaults for a newly added effect (`EffectList::AddEffect`): global FPS, brightness,
+    /// temperature and tint, preferred colours (else random ones), "prefer random".
+    pub fn apply_new_defaults(&mut self, defaults: &NewEffectDefaults) {
+        let count = self.info().user_colors as usize;
+        let colors: Vec<Color> = (0..count)
+            .map(|i| match defaults.preferred.get(i) {
+                Some(c) if defaults.use_preferred => *c,
+                _ => crate::color::random_rgb(&mut self.rng),
+            })
+            .collect();
+        let b = &mut self.base;
+        b.fps = defaults.fps;
+        b.brightness = defaults.brightness;
+        b.temperature = defaults.temperature;
+        b.tint = defaults.tint;
+        b.user_colors = colors;
+        b.random = defaults.prefer_random;
+        self.announce();
+    }
+}
+
+/// What the global settings give a new effect.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NewEffectDefaults {
+    /// FPS
+    pub fps: u32,
+    /// Brightness
+    pub brightness: u32,
+    /// Temperature
+    pub temperature: i32,
+    /// Tint
+    pub tint: i32,
+    /// Use the preferred colours
+    pub use_preferred: bool,
+    /// Preferred colours
+    pub preferred: Vec<Color>,
+    /// Tick "Random"
+    pub prefer_random: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn json_round_trips_in_the_cpp_layout() {
+        let mut i = Instance::new("RainbowWave", 1, 1).unwrap();
+        i.custom_name = "Desk".into();
+        let j = i.to_json(true);
+        assert_eq!(
+            j,
+            json!({"EffectClassName": "RainbowWave", "CustomName": "Desk", "FPS": 60, "Speed": 40,
+                   "Slider2Val": 10, "RandomColors": false, "AllowOnlyFirst": false,
+                   "Brightness": 100, "Temperature": 0, "Tint": 0, "UseNowPlayingColors": false})
+        );
+        let mut k = Instance::new("RainbowWave", 2, 1).unwrap();
+        k.apply_json(
+            &json!({"FPS": 30, "Speed": 99, "Slider2Val": 3, "CustomName": "X"}),
+            Source::Profile,
+        );
+        assert_eq!(
+            (k.base.fps, k.base.speed, k.base.slider2, k.name()),
+            (30, 99, 3, "X")
+        );
+    }
+
+    #[test]
+    fn custom_settings_and_colours_are_saved() {
+        let mut i = Instance::new("MotionPoint", 1, 1).unwrap();
+        i.apply_json(
+            &json!({"UserColors": [255], "CustomSettings": {"background": 65280}}),
+            Source::Pattern,
+        );
+        let j = i.to_json(false);
+        assert_eq!(j["UserColors"], json!([255]));
+        assert_eq!(j["CustomSettings"], json!({"background": 65280}));
+        assert!(j.get("CustomName").is_none());
+    }
+
+    #[test]
+    fn pattern_keeps_missing_brightness_profile_resets_it() {
+        let mut i = Instance::new("Comet", 1, 1).unwrap();
+        i.set(BaseField::Brightness, |b| b.brightness = 40);
+        i.apply_json(&json!({"Speed": 3}), Source::Pattern);
+        assert_eq!(i.base.brightness, 40);
+        i.apply_json(&json!({"Speed": 3}), Source::Profile);
+        assert_eq!(i.base.brightness, 100);
+    }
+
+    #[test]
+    fn new_effects_take_preferred_colours_then_random_ones() {
+        let mut i = Instance::new("Visor", 1, 1).unwrap();
+        i.apply_new_defaults(&NewEffectDefaults {
+            fps: 30,
+            brightness: 80,
+            temperature: 5,
+            tint: -5,
+            use_preferred: true,
+            preferred: vec![Color::new(1, 2, 3)],
+            prefer_random: true,
+        });
+        assert_eq!(i.base.user_colors.len(), 2);
+        assert_eq!(i.base.user_colors[0], Color::new(1, 2, 3));
+        assert_eq!(
+            (i.base.fps, i.base.brightness, i.base.random),
+            (30, 80, true)
+        );
+    }
+}

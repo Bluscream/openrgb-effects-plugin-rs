@@ -133,6 +133,7 @@ mod tests {
         };
         h.services = Services {
             clock: Arc::new(clock),
+            ..Services::fixed()
         };
         let (r, g, b) = (
             Color::new(255, 0, 0),
