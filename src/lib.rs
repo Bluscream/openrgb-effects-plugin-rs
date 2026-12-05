@@ -248,6 +248,23 @@ fn dispatch(state: &mut State, event: &Event) {
             state.engine.stop_all();
             ui::tab::refresh(state);
         }
+        Target::Global(ids::COLUMNS) if event.event == "resized" => {
+            // Saved when a dragged handle comes to rest; restored with the next start.
+            let sizes: Vec<u32> = event
+                .value
+                .as_ref()
+                .and_then(serde_json::Value::as_array)
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_u64().and_then(|w| u32::try_from(w).ok()))
+                        .collect()
+                })
+                .unwrap_or_default();
+            if sizes.len() == ui::tab::DEFAULT_COLUMNS.len() {
+                state.settings.effects_tab_columns = sizes;
+                state.save_settings();
+            }
+        }
         Target::Global(ids::TABS) if event.event == "current" => {
             state.current = event
                 .key

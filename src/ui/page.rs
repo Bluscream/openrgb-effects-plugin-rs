@@ -5,26 +5,40 @@ use super::effect_ui::EffectUi;
 use super::{column, grow, icons, ids, label, row, t};
 use crate::state::State;
 use effects_core::color::{from_hex, to_hex};
-use effects_core::engine::{Instance, elide};
+use effects_core::engine::Instance;
 use effects_core::info::BaseField;
 use effects_core::{Ids, color::Color};
 use openrgb_plugin::ui::{ColorPick, Event, Item, Menu, MenuEntry, Page, Panel, Slider, Update};
 
 const PAGE: &str = "OpenRGBEffectPage";
 const HEADER: &str = "EffectTabHeader";
-/// Characters of an effect name that fit the 220 px list row next to its three buttons.
-const LIST_NAME_CHARS: usize = 18;
 
 /// The page of effect `id`.
 pub fn page(state: &State, id: u64) -> Option<Page> {
-    let running = state.engine.is_running(id);
     let info_open = state.info_open.contains(&id);
     state.engine.with(id, |inst| Page {
         key: ids::page_key(id),
         title: String::new(),
-        header: header(id, inst, running),
+        header: Vec::new(),
         items: items(id, inst, info_open),
         disabled: false,
+    })
+}
+
+/// Effect `id`'s row in the effect list (`EffectTabHeader`); clicking it shows the effect.
+pub fn list_row(state: &State, id: u64) -> Option<Item> {
+    let running = state.engine.is_running(id);
+    let selected = state.current == Some(id);
+    state.engine.with(id, |inst| {
+        Item::Panel(Panel {
+            id: ids::page(id, "row"),
+            horizontal: true,
+            frame: true,
+            clickable: true,
+            selected,
+            items: header(id, inst, running),
+            ..Panel::default()
+        })
     })
 }
 
@@ -33,14 +47,12 @@ fn header(id: u64, inst: &Instance, running: bool) -> Vec<Item> {
     let (glyph, state) = running_indicator(running);
     vec![
         icons::tool(ids::page(id, "startstop"), glyph, state),
-        // One elided line; the full name shows as the tooltip.
+        // One line cut to the row's width; the full name shows as the tooltip.
         Item::Panel(Panel {
             stretch: true,
+            elide: true,
             tooltip: display_name(inst),
-            items: vec![label(
-                ids::page(id, "title"),
-                elide(&display_name(inst), LIST_NAME_CHARS),
-            )],
+            items: vec![label(ids::page(id, "title"), display_name(inst))],
             ..Panel::default()
         }),
         icons::tool(
@@ -405,6 +417,11 @@ fn on_other(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
                 crate::nowplaying::apply_palette(state, id);
             }
             false
+        }
+        "row" => {
+            // A click on an effect's list row shows it (the hidden tab bar's job before).
+            state.current = Some(id);
+            true
         }
         "startstop" => {
             // A plain button showing the state (EffectTabHeader::on_start_stop_clicked).

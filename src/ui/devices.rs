@@ -8,18 +8,13 @@ use openrgb_plugin::ui::{Event, Item, Panel, Scroll, Slider, Toggle, Update};
 
 const LIST: &str = "DeviceList";
 const ITEM: &str = "DeviceListItem";
-/// Characters of a device or zone name shown on its one line.
-const DEVICE_NAME_CHARS: usize = 24;
-/// Width of the device column in pixels.
-const DEVICE_COLUMN_WIDTH: u32 = 320;
 
-/// The right-hand column: toolbar and scrollable device rows.
+/// The right-hand column: toolbar and scrollable device rows. Its width comes from the
+/// column splitter (see `tab::DEFAULT_COLUMNS`).
 pub fn column(state: &State) -> Item {
     Item::Panel(Panel {
         id: "devices.column".into(),
         fill: true,
-        // OpenRGBEffectTab: the device list frame is 300 px wide at any window size.
-        width: DEVICE_COLUMN_WIDTH,
         items: vec![
             row(
                 "devices.bar",
@@ -79,10 +74,9 @@ fn entry(
             // One elided line, the full name as the tooltip.
             Item::Panel(Panel {
                 stretch: true,
-                items: vec![label(
-                    "",
-                    effects_core::engine::elide(&name, DEVICE_NAME_CHARS),
-                )],
+                // One line cut to the column's width; widen the column to see more.
+                elide: true,
+                items: vec![label("", name.clone())],
                 tooltip: name,
                 ..Panel::default()
             }),

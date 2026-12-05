@@ -32,6 +32,9 @@ pub struct GlobalSettings {
     pub audio_settings: AudioSettings,
     /// Startup timeout in ms (stored; unused, as in the C++)
     pub startup_timeout: i32,
+    /// Rust-only: widths of the Effects tab's columns (list, page, devices) in pixels;
+    /// empty for the default layout. The C++ ignores the key.
+    pub effects_tab_columns: Vec<u32>,
 }
 
 impl Default for GlobalSettings {
@@ -48,6 +51,7 @@ impl Default for GlobalSettings {
             use_prefered_colors: false,
             audio_settings: AudioSettings::default(),
             startup_timeout: 2000,
+            effects_tab_columns: Vec::new(),
         }
     }
 }
@@ -185,6 +189,20 @@ mod tests {
             GlobalSettings::from_json(&global.to_json()).audio_settings,
             on
         );
+    }
+
+    #[test]
+    fn column_widths_are_an_optional_extra_key() {
+        assert_eq!(
+            GlobalSettings::from_json("{\"fps\": 30}").effects_tab_columns,
+            Vec::<u32>::new()
+        );
+        let s = GlobalSettings {
+            effects_tab_columns: vec![260, 640, 400],
+            ..GlobalSettings::default()
+        };
+        let back = GlobalSettings::from_json(&s.to_json());
+        assert_eq!(back.effects_tab_columns, vec![260, 640, 400]);
     }
 
     #[test]

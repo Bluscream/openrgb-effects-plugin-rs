@@ -1,7 +1,11 @@
 //! Item ids of the tab and the windows, and parsing them back from events.
 
-/// The tab widget.
+/// The tab widget (pages only; its bar is hidden).
 pub const TABS: &str = "tabs";
+/// The three resizable columns.
+pub const COLUMNS: &str = "columns";
+/// The scrollable effect list.
+pub const LIST: &str = "fx.list";
 /// The placeholder page shown when no effect exists.
 pub const HOME: &str = "home";
 /// "Effects..." menu.

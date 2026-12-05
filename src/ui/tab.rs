@@ -1,38 +1,105 @@
-//! The tab's layout, the effect tabs and the "Effects..." menu (`OpenRGBEffectTab`,
-//! `EffectList`, `EffectTabHeader`).
+//! The tab's layout, the effect list and the "Effects..." menu (`OpenRGBEffectTab`,
+//! `EffectList`, `EffectTabHeader`): three resizable columns — the effect list, the shown
+//! effect's page and the device list — whose widths are kept in the plugin settings.
 
 use super::{icons, ids, label, page, t};
 use crate::state::State;
 use effects_core::info::Category;
 use effects_core::registry;
-use openrgb_plugin::ui::{Form, Item, Menu, MenuEntry, Page, Tabs, Update};
+use openrgb_plugin::ui::{Form, Item, Menu, MenuEntry, Page, Panel, Scroll, Split, Tabs, Update};
+
+/// Default column widths: list, page (takes the rest), devices. The device column fits
+/// typical device and zone names at a 1280 px wide window.
+pub const DEFAULT_COLUMNS: [u32; 3] = [240, 0, 380];
+/// Smallest column widths.
+pub const MIN_COLUMNS: [u32; 3] = [200, 380, 260];
+
+/// The column widths to start with: the saved ones when they are complete, else the defaults.
+#[must_use]
+pub fn column_sizes(saved: &[u32]) -> Vec<u32> {
+    if saved.len() == DEFAULT_COLUMNS.len() && saved.iter().all(|w| *w > 0) {
+        saved
+            .iter()
+            .zip(MIN_COLUMNS)
+            .map(|(w, min)| (*w).max(min))
+            .collect()
+    } else {
+        DEFAULT_COLUMNS.to_vec()
+    }
+}
 
 /// The whole tab.
 pub fn form(state: &State) -> Form {
     Form {
         items: vec![
             icons::font_item(),
-            Item::Columns {
-                stretch: true,
+            Item::Split(Split {
+                id: ids::COLUMNS.into(),
                 items: vec![
+                    list_column(state),
                     Item::Tabs(Tabs {
                         id: ids::TABS.into(),
                         pages: pages(state),
                         current: current_key(state),
                         stretch: true,
-                        position: "west".into(),
-                        // EffectList / EffectTabHeader are 220 px wide.
-                        header_width: HEADER_WIDTH,
+                        hide_bar: true,
+                        ..Tabs::default()
                     }),
                     super::devices::column(state),
                 ],
-            },
+                sizes: column_sizes(&state.settings.effects_tab_columns),
+                min_sizes: MIN_COLUMNS.to_vec(),
+                stretch: true,
+                ..Split::default()
+            }),
         ],
     }
 }
 
-/// Width of the left-hand list rows.
-const HEADER_WIDTH: u32 = 220;
+/// `EffectList`: start/stop-all and the "Effects..." menu over one row per effect.
+fn list_column(state: &State) -> Item {
+    Item::Panel(Panel {
+        items: vec![
+            Item::Panel(Panel {
+                horizontal: true,
+                frame: true,
+                items: vec![
+                    icons::tool(
+                        ids::TOGGLE_ALL,
+                        icons::glyph::PLAY_TRACK_NEXT_O,
+                        t("EffectList", "Start/Stop all effects"),
+                    ),
+                    Item::Menu(Menu {
+                        id: ids::MENU.into(),
+                        label: t("EffectList", "Effects..."),
+                        entries: menu_entries(),
+                        searchable: true,
+                        stretch: true,
+                        ..Menu::default()
+                    }),
+                ],
+                ..Panel::default()
+            }),
+            Item::Scroll(Scroll {
+                id: ids::LIST.into(),
+                stretch: true,
+                items: rows(state),
+            }),
+        ],
+        stretch: true,
+        ..Panel::default()
+    })
+}
+
+/// One clickable row per effect, in tab order.
+fn rows(state: &State) -> Vec<Item> {
+    state
+        .engine
+        .ids()
+        .into_iter()
+        .filter_map(|id| page::list_row(state, id))
+        .collect()
+}
 
 /// The key of the page to show.
 pub fn current_key(state: &State) -> String {
@@ -43,7 +110,7 @@ pub fn current_key(state: &State) -> String {
 
 /// The placeholder page and one page per effect, in tab order.
 pub fn pages(state: &State) -> Vec<Page> {
-    let mut pages = vec![home(state)];
+    let mut pages = vec![home()];
     for id in state.engine.ids() {
         if let Some(p) = page::page(state, id) {
             pages.push(p);
@@ -52,7 +119,8 @@ pub fn pages(state: &State) -> Vec<Page> {
     pages
 }
 
-/// Pushes the current page list (new or removed effects, renamed or started tabs).
+/// Pushes the effect list and the pages (new or removed effects, renamed or started ones,
+/// another effect shown).
 pub fn refresh(state: &State) {
     state.host.update_ui(&Update {
         id: ids::TABS.into(),
@@ -60,28 +128,14 @@ pub fn refresh(state: &State) {
         current: Some(current_key(state)),
         ..Update::default()
     });
+    state.host.update_ui(&Update::items(ids::LIST, rows(state)));
 }
 
-fn home(_state: &State) -> Page {
+fn home() -> Page {
     Page {
         key: ids::HOME.into(),
         title: String::new(),
-        // EffectList: start/stop-all button, then the full-width "Effects..." menu.
-        header: vec![
-            icons::tool(
-                ids::TOGGLE_ALL,
-                icons::glyph::PLAY_TRACK_NEXT_O,
-                t("EffectList", "Start/Stop all effects"),
-            ),
-            Item::Menu(Menu {
-                id: ids::MENU.into(),
-                label: t("EffectList", "Effects..."),
-                entries: menu_entries(),
-                searchable: true,
-                stretch: true,
-                ..Menu::default()
-            }),
-        ],
+        header: Vec::new(),
         items: vec![label(
             "",
             t(
@@ -89,7 +143,7 @@ fn home(_state: &State) -> Page {
                 "No effects added yet.\n Please select one from the list to get started.",
             ),
         )],
-        disabled: true,
+        disabled: false,
     }
 }
 
@@ -125,4 +179,18 @@ pub fn sync_toggle_all(state: &State) {
         ids::TOGGLE_ALL,
         !state.engine.ids().is_empty(),
     ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_columns_are_used_when_complete_and_kept_above_the_minimum() {
+        assert_eq!(column_sizes(&[]), DEFAULT_COLUMNS.to_vec());
+        assert_eq!(column_sizes(&[300, 700]), DEFAULT_COLUMNS.to_vec());
+        assert_eq!(column_sizes(&[300, 0, 400]), DEFAULT_COLUMNS.to_vec());
+        assert_eq!(column_sizes(&[300, 700, 400]), vec![300, 700, 400]);
+        assert_eq!(column_sizes(&[10, 10, 10]), MIN_COLUMNS.to_vec());
+    }
 }
