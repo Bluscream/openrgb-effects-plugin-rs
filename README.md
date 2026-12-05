@@ -35,7 +35,9 @@ At a glance:
 
 ## Install
 
-1. Download `openrgb_effects.dll` from the [releases](https://github.com/Bluscream/openrgb-effects-plugin-rs/releases).
+1. Download **[openrgb_effects.dll](https://github.com/Bluscream/openrgb-effects-plugin-rs/releases/latest/download/openrgb_effects.dll)**
+   (Windows x64, OpenRGB 1.0 / Qt 6.8) from the
+   [latest release](https://github.com/Bluscream/openrgb-effects-plugin-rs/releases/latest).
 2. Close OpenRGB, remove the C++ `OpenRGBEffectsPlugin.dll` from the plugins folder
    (`%APPDATA%\OpenRGB\plugins`), copy `openrgb_effects.dll` there and start OpenRGB.
 
