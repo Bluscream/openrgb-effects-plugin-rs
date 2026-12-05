@@ -130,6 +130,8 @@ pub struct Adjust {
     pub temperature: i32,
     /// −100..100
     pub tint: i32,
+    /// The zone's own brightness (0–100) inside `brightness`
+    pub zone_brightness: u32,
 }
 
 impl Adjust {
@@ -138,6 +140,7 @@ impl Adjust {
         brightness: 1.0,
         temperature: 0,
         tint: 0,
+        zone_brightness: 100,
     };
 
     /// `(self_brightness / 100.f) * (brightness / 100.f)` as `ControllerZone::SetLED` computes it.
@@ -148,7 +151,15 @@ impl Adjust {
             brightness: (zone_brightness as f32 / 100.0) * (effect_brightness as f32 / 100.0),
             temperature,
             tint,
+            zone_brightness,
         }
+    }
+
+    /// The same zone written by another effect (Layers' sub-effects write with their own
+    /// brightness, temperature and tint).
+    #[must_use]
+    pub fn for_effect(self, effect_brightness: u32, temperature: i32, tint: i32) -> Self {
+        Self::new(effect_brightness, self.zone_brightness, temperature, tint)
     }
 
     /// The colour the LED shows for `color`.

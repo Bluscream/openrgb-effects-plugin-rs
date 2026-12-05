@@ -29,6 +29,7 @@ mod fractal_motion;
 mod gif_player;
 mod gradient_wave;
 mod hypnotoad;
+mod layers;
 mod lightning;
 mod marquee;
 mod mask;
@@ -125,6 +126,7 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(zigzag::ZigZag),
     entry!(bloom::Bloom),
     entry!(bubbles::Bubbles),
+    entry!(layers::Layers),
     entry!(lightning::Lightning),
     entry!(mosaic::Mosaic),
     entry!(rain::Rain),

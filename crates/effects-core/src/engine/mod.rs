@@ -7,7 +7,9 @@ mod runner;
 mod state;
 pub mod zones;
 
-pub use instance::{Instance, NewEffectDefaults, Source};
+pub use instance::{
+    Instance, NewEffectDefaults, Source, new_effect_defaults, set_new_effect_defaults,
+};
 pub use runner::LedSink;
 pub use state::{Assignment, Assignments, Preview};
 pub use zones::{LiveZone, ZoneKey};

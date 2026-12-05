@@ -213,6 +213,26 @@ impl Instance {
     }
 }
 
+static NEW_DEFAULTS: std::sync::RwLock<Option<NewEffectDefaults>> = std::sync::RwLock::new(None);
+
+/// Sets what effects added inside other effects get (Layers' effect lists read the global
+/// settings, as `EffectList::AddEffect` does).
+pub fn set_new_effect_defaults(defaults: NewEffectDefaults) {
+    *NEW_DEFAULTS
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(defaults);
+}
+
+/// The global new-effect defaults (the settings file's defaults until the plugin sets them).
+#[must_use]
+pub fn new_effect_defaults() -> NewEffectDefaults {
+    NEW_DEFAULTS
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+        .unwrap_or_else(|| crate::settings::GlobalSettings::default().new_effect_defaults())
+}
+
 /// What the global settings give a new effect.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewEffectDefaults {

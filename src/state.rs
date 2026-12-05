@@ -110,6 +110,7 @@ impl State {
         effects_core::services::set_settings_dir(files.as_ref().map(|f| f.root().to_path_buf()));
         effects_core::services::set_screen_names(crate::screen::names());
         effects_core::services::set_capture_fps(settings.fpscapture);
+        effects_core::engine::set_new_effect_defaults(settings.new_effect_defaults());
         effects_core::audio::client::set_defaults(&settings.audio_settings);
         let engine = Engine::new(sink, services);
         let mut state = Self {
@@ -213,6 +214,7 @@ impl State {
     /// Saves `EffectSettings.json`, logging failures.
     pub fn save_settings(&self) {
         effects_core::services::set_capture_fps(self.settings.fpscapture);
+        effects_core::engine::set_new_effect_defaults(self.settings.new_effect_defaults());
         effects_core::audio::client::set_defaults(&self.settings.audio_settings);
         if let Some(files) = &self.files
             && let Err(e) = files.save_settings(&self.settings)
