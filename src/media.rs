@@ -1,6 +1,7 @@
 //! What the system plays (`NowPlayingService`): a worker thread polls the media session once a
 //! second, fetches the album art for new tracks, extracts its palette and publishes snapshots.
-//! Windows reads the Global System Media Transport Controls; other platforms report nothing.
+//! Windows reads the Global System Media Transport Controls, Linux the MPRIS players on the
+//! session bus (`openrgb-effects-mpris`); other platforms report nothing.
 
 use effects_core::palette::{PALETTE_SIZE, Rgba, extract_for_lighting};
 use effects_core::services::{MediaService, NowPlaying};
@@ -118,7 +119,7 @@ fn run(current: &Mutex<NowPlaying>, stop: &AtomicBool, on_change: &OnChange) {
 }
 
 /// Decodes album art bytes (PNG, JPEG, BMP, GIF, WebP).
-#[cfg_attr(not(windows), allow(dead_code))] // only the Windows backend reads art so far
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))] // backends with art
 fn decode(bytes: &[u8]) -> Option<Rgba> {
     let img = image::load_from_memory(bytes).ok()?.to_rgba8();
     let (w, h) = img.dimensions();
@@ -214,11 +215,49 @@ mod backend {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+mod backend {
+    use super::{Query, decode};
+    use effects_core::services::NowPlaying;
+    use openrgb_effects_mpris::Mpris;
+    use std::cell::RefCell;
+    use std::time::Duration;
+
+    /// Per D-Bus call; a poll makes at most two calls per player plus one.
+    const CALL_TIMEOUT_MS: u64 = 500;
+
+    thread_local! {
+        // Only the poller thread queries; the connection lives as long as it does.
+        static BUS: RefCell<Mpris> = RefCell::new(Mpris::new(Duration::from_millis(CALL_TIMEOUT_MS)));
+    }
+
+    /// The active MPRIS player (`NowPlayingMpris`); an empty snapshot when there is none.
+    #[allow(clippy::unnecessary_wraps)] // same signature as the other backends
+    pub fn query(want_art: bool) -> Option<Query> {
+        let track = BUS.with(|b| b.borrow_mut().query(want_art));
+        let Some(t) = track else {
+            return Some(Query::default());
+        };
+        let art = t.art.as_deref().and_then(decode);
+        Some(Query {
+            info: NowPlaying {
+                valid: true,
+                playing: t.playing,
+                title: t.title,
+                artist: t.artist,
+                album: t.album,
+                palette: Vec::new(),
+            },
+            art,
+        })
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 mod backend {
     use super::Query;
 
-    /// No media backend on this platform yet (`NowPlayingNone`): the worker stops.
+    /// No media backend on this platform (`NowPlayingNone`): the worker stops.
     pub fn query(_want_art: bool) -> Option<Query> {
         None
     }
