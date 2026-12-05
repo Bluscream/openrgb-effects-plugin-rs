@@ -118,6 +118,8 @@ impl EffectInfo {
 
 /// The settings every effect shares (`RGBEffect`'s protected members).
 #[derive(Debug, Clone, PartialEq)]
+// The C++ members are independent checkboxes, not a state machine.
+#[allow(clippy::struct_excessive_bools)]
 pub struct Base {
     /// Frames per second, 1–60
     pub fps: u32,
@@ -139,6 +141,9 @@ pub struct Base {
     pub tint: i32,
     /// "Use now-playing colours"
     pub now_playing: bool,
+    /// Rust-only: with `now_playing`, every colour takes the album's dominant colour instead
+    /// of the palette in order (`NowPlayingDominantColor`, ignored by the C++)
+    pub album_dominant: bool,
 }
 
 impl Default for Base {
@@ -154,6 +159,7 @@ impl Default for Base {
             temperature: 0,
             tint: 0,
             now_playing: false,
+            album_dominant: false,
         }
     }
 }

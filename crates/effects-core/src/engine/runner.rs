@@ -131,6 +131,7 @@ fn run(shared: &Shared, id: u64, stop: &AtomicBool) {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let inst = &mut *guard;
+            inst.advance_fade(shared.services.clock.millis());
             let mut taken: Vec<(Option<ZoneKey>, Vec<Color>)> = targets
                 .iter()
                 .map(|t| (t.key, buffers.remove(&t.key).unwrap_or_default()))

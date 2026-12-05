@@ -21,6 +21,51 @@ pub struct Instance {
     pub custom_name: String,
     /// Random numbers for this instance
     pub rng: Rng,
+    /// A running cross-fade of the user colours (album colours on a track change)
+    pub color_fade: Option<ColorFade>,
+}
+
+/// How long the user colours take to cross-fade to new album colours.
+pub const COLOR_FADE_MS: u64 = 1500;
+
+/// A cross-fade of the user colours from `from` to `to`, started at `start_ms`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ColorFade {
+    /// Colours at the start
+    pub from: Vec<Color>,
+    /// Colours at the end
+    pub to: Vec<Color>,
+    /// Clock milliseconds at the start
+    pub start_ms: u64,
+}
+
+impl ColorFade {
+    /// The colours `now_ms` into the fade (linear per channel; `from` padded with `to`).
+    #[must_use]
+    #[allow(
+        clippy::cast_precision_loss,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
+    pub fn at(&self, now_ms: u64) -> Vec<Color> {
+        let t =
+            (now_ms.saturating_sub(self.start_ms) as f32 / COLOR_FADE_MS as f32).clamp(0.0, 1.0);
+        let mix = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * t).round() as u8;
+        self.to
+            .iter()
+            .enumerate()
+            .map(|(i, to)| {
+                let from = self.from.get(i).copied().unwrap_or(*to);
+                Color::new(mix(from.r, to.r), mix(from.g, to.g), mix(from.b, to.b))
+            })
+            .collect()
+    }
+
+    /// Whether the fade has reached its end at `now_ms`.
+    #[must_use]
+    pub fn done(&self, now_ms: u64) -> bool {
+        now_ms.saturating_sub(self.start_ms) >= COLOR_FADE_MS
+    }
 }
 
 impl std::fmt::Debug for Instance {
@@ -67,7 +112,32 @@ impl Instance {
             base,
             custom_name: String::new(),
             rng,
+            color_fade: None,
         })
+    }
+
+    /// Starts cross-fading the user colours to `to` (album colours on a track change).
+    pub fn fade_colors_to(&mut self, to: Vec<Color>, now_ms: u64) {
+        self.color_fade = Some(ColorFade {
+            from: self.base.user_colors.clone(),
+            to,
+            start_ms: now_ms,
+        });
+    }
+
+    /// Moves a running colour fade on to `now_ms` (called before every frame); without a
+    /// fade nothing changes, so manual colours stay exactly as set.
+    pub fn advance_fade(&mut self, now_ms: u64) {
+        let Some(fade) = self.color_fade.take() else {
+            return;
+        };
+        let colors = fade.at(now_ms);
+        if !fade.done(now_ms) {
+            self.color_fade = Some(fade);
+        }
+        if colors != self.base.user_colors {
+            self.set(BaseField::UserColors, |b| b.user_colors = colors);
+        }
     }
 
     /// Static metadata.
@@ -129,6 +199,10 @@ impl Instance {
         j.insert("Temperature".into(), b.temperature.into());
         j.insert("Tint".into(), b.tint.into());
         j.insert("UseNowPlayingColors".into(), b.now_playing.into());
+        if b.album_dominant {
+            // Rust-only key, written only when set so C++-shaped JSON stays unchanged.
+            j.insert("NowPlayingDominantColor".into(), true.into());
+        }
         if !b.user_colors.is_empty() {
             j.insert("UserColors".into(), colors_json(&b.user_colors));
         }
@@ -164,6 +238,9 @@ impl Instance {
         }
         if let Some(r) = v.get("UseNowPlayingColors").and_then(Value::as_bool) {
             b.now_playing = r;
+        }
+        if let Some(r) = v.get("NowPlayingDominantColor").and_then(Value::as_bool) {
+            b.album_dominant = r;
         }
         let defaults = source == Source::Profile;
         match uint(v, "Brightness") {
@@ -295,6 +372,33 @@ mod tests {
         assert_eq!(elide("Audio Party", 20), "Audio Party");
         assert_eq!(elide("abcdefghij", 5), "abcd…");
         assert_eq!(elide("äöüßéè", 4).chars().count(), 4);
+    }
+
+    #[test]
+    fn album_colours_cross_fade() {
+        let mut i = Instance::new("Comet", 1, 1).unwrap();
+        i.base.user_colors = vec![Color::new(0, 0, 0)];
+        i.fade_colors_to(vec![Color::new(200, 100, 0)], 1000);
+        i.advance_fade(1000);
+        assert_eq!(i.base.user_colors, vec![Color::new(0, 0, 0)]);
+        i.advance_fade(1000 + COLOR_FADE_MS / 2);
+        assert_eq!(i.base.user_colors, vec![Color::new(100, 50, 0)]);
+        i.advance_fade(1000 + COLOR_FADE_MS + 5);
+        assert_eq!(i.base.user_colors, vec![Color::new(200, 100, 0)]);
+        assert!(i.color_fade.is_none());
+        // Without a fade nothing moves (manual colours stay bit-identical).
+        i.base.user_colors = vec![Color::new(1, 2, 3)];
+        i.advance_fade(99_999);
+        assert_eq!(i.base.user_colors, vec![Color::new(1, 2, 3)]);
+    }
+
+    #[test]
+    fn dominant_colour_key_is_optional() {
+        let mut i = Instance::new("RainbowWave", 1, 1).unwrap();
+        assert!(i.to_json(false).get("NowPlayingDominantColor").is_none());
+        i.apply_json(&json!({"NowPlayingDominantColor": true}), Source::Pattern);
+        assert!(i.base.album_dominant);
+        assert_eq!(i.to_json(false)["NowPlayingDominantColor"], true);
     }
 
     #[test]
