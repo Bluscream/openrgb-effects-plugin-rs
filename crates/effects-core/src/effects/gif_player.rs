@@ -172,10 +172,6 @@ impl Effect for GifPlayer {
     fn ui(&self, ids: &Ids) -> Vec<Item> {
         let c = INFO.class_name;
         vec![
-            Item::Button {
-                id: ids.id("choose_gif_file"),
-                label: tr(c, "Choose GIF file"),
-            },
             Item::Canvas(Canvas {
                 id: ids.id("movie"),
                 width: 128,
@@ -183,6 +179,10 @@ impl Effect for GifPlayer {
                 scale: true,
                 ..Canvas::default()
             }),
+            Item::Button {
+                id: ids.id("choose_gif_file"),
+                label: tr(c, "Choose GIF file"),
+            },
         ]
     }
 

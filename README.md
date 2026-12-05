@@ -26,7 +26,7 @@ At a glance:
 | --- | --- |
 | Effects | all 59 registered; 47 match the C++ bit for bit, the rest (random, clock, GIF, text, layers, screen, shaders) unit-tested |
 | Audio | capture (WASAPI loopback / inputs), signal processor identical to the C++, per-effect audio dialog |
-| Now playing | Windows GSMTC with album-art palette; Linux MPRIS not implemented |
+| Now playing | Windows GSMTC / Linux MPRIS with album-art palette |
 | Shaders | Shadertoy-style GLSL over wgpu/naga, multipass, textures, audio; always GLSL 450 |
 | UI | effect tabs, device list, patterns, preview, global settings, 18 translations |
 | Profiles | C++ profile and settings JSON load unchanged |
@@ -79,8 +79,14 @@ code where they are reproduced). Known differences:
   8-bit capture.
 - The rectangle selection of Ambient is a window with a screenshot to drag on, not a transparent
   overlay over the screen.
-- Now playing reads GSMTC on Windows; MPRIS on Linux is not implemented yet.
+- Now playing reads GSMTC on Windows and MPRIS on Linux (`crates/mpris`, pure-Rust D-Bus via
+  zbus; `file://` album art only, remote art URLs are skipped). The Linux backend is
+  type-checked for `x86_64-unknown-linux-gnu` but not yet run on a Linux desktop.
+- Rust-only addition: "Automatic amplitude" in the audio settings (saved as `auto_amplitude`,
+  ignored by the C++ plugin). It follows the loudness instead of the fixed Amplitude; the
+  Amplitude box then shows the gain in use.
 
 ## License
 
-GPL-2.0-or-later, like the C++ plugin it is derived from.
+GPL-2.0-or-later, like the C++ plugin it is derived from. `assets/OpenRGBPlugins.ttf` is the
+C++ plugin's icon font (`OpenRGBPluginsFont`).

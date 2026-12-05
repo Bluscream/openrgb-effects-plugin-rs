@@ -31,6 +31,7 @@ fn tool(id: String, label: &str, tooltip: String) -> Item {
         id,
         label: label.into(),
         tooltip,
+        ..Tool::default()
     })
 }
 
@@ -58,6 +59,7 @@ fn effect_menu(id: String) -> Item {
         entries,
         searchable: true,
         tooltip: String::new(),
+        ..Menu::default()
     })
 }
 
@@ -67,11 +69,11 @@ fn layer_row(ids: &Ids, layer: &Layer) -> Item {
     Item::Panel(Panel {
         horizontal: true,
         items: vec![
-            blend_combo(id("composer"), String::new(), layer.composer),
             Item::Label {
                 id: String::new(),
                 text: layer.inst.info().class_name.into(),
             },
+            blend_combo(id("composer"), String::new(), layer.composer),
             tool(id("edit"), "⚙", tr(ENTRY, "Edit layer settings")),
             tool(id("up"), "▲", tr(ENTRY, "Move up")),
             tool(id("down"), "▼", tr(ENTRY, "Move down")),
@@ -83,35 +85,38 @@ fn layer_row(ids: &Ids, layer: &Layer) -> Item {
 
 fn group_page(ids: &Ids, group: &Group) -> Page {
     let id = |s: &str| ids.id(&format!("g{}.{s}", group.id));
-    let mut items = vec![Item::Panel(Panel {
-        horizontal: true,
-        items: vec![
-            Item::Button {
-                id: id("remove"),
-                label: tr(GROUP, "Delete group"),
-            },
-            Item::Button {
-                id: id("clear"),
-                label: tr(GROUP, "Clear"),
-            },
-        ],
-        ..Panel::default()
-    })];
-    items.push(Item::Scroll(openrgb_plugin_core::ui::Scroll {
-        id: id("layers"),
-        stretch: true,
-        items: group.layers.iter().map(|l| layer_row(ids, l)).collect(),
-    }));
-    items.push(Item::Panel(Panel {
-        form: true,
-        items: vec![blend_combo(
-            id("composer"),
-            tr(GROUP, "Group composer function"),
-            group.composer,
-        )],
-        ..Panel::default()
-    }));
-    items.push(effect_menu(id("add")));
+    // C++ grid: composer (row 0), effect list | delete | clear (row 1), layers (row 3).
+    let items = vec![
+        Item::Panel(Panel {
+            form: true,
+            items: vec![blend_combo(
+                id("composer"),
+                tr(GROUP, "Group composer function"),
+                group.composer,
+            )],
+            ..Panel::default()
+        }),
+        Item::Panel(Panel {
+            horizontal: true,
+            items: vec![
+                effect_menu(id("add")),
+                Item::Button {
+                    id: id("remove"),
+                    label: tr(GROUP, "Delete group"),
+                },
+                Item::Button {
+                    id: id("clear"),
+                    label: tr(GROUP, "Clear"),
+                },
+            ],
+            ..Panel::default()
+        }),
+        Item::Scroll(openrgb_plugin_core::ui::Scroll {
+            id: id("layers"),
+            stretch: true,
+            items: group.layers.iter().map(|l| layer_row(ids, l)).collect(),
+        }),
+    ];
     Page {
         key: format!("g{}", group.id),
         title: format!("{} {}", tr(CTX, "Group"), group.number),
@@ -147,6 +152,7 @@ pub fn items(layers: &Layers, ids: &Ids) -> Vec<Item> {
         current: layers.current_tab.clone(),
         stretch: true,
         position: String::new(),
+        ..Tabs::default()
     })]
 }
 

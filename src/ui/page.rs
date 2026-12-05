@@ -2,15 +2,13 @@
 //! effect settings) — `EffectTabHeader` and `OpenRGBEffectPage`.
 
 use super::effect_ui::EffectUi;
-use super::{column, ids, label, row, t};
+use super::{column, grow, icons, ids, label, row, t};
 use crate::state::State;
 use effects_core::color::{from_hex, to_hex};
 use effects_core::engine::Instance;
 use effects_core::info::BaseField;
 use effects_core::{Ids, color::Color};
-use openrgb_plugin::ui::{
-    ColorPick, Event, Item, Menu, MenuEntry, Page, Panel, Slider, Toggle, Tool, Update,
-};
+use openrgb_plugin::ui::{ColorPick, Event, Item, Menu, MenuEntry, Page, Panel, Slider, Update};
 
 const PAGE: &str = "OpenRGBEffectPage";
 const HEADER: &str = "EffectTabHeader";
@@ -29,24 +27,25 @@ pub fn page(state: &State, id: u64) -> Option<Page> {
 }
 
 fn header(id: u64, inst: &Instance, running: bool) -> Vec<Item> {
+    // EffectTabHeader: start/stop switch, name, rename, close.
+    let (glyph, state) = if running {
+        (icons::glyph::TOGGLE_ON, "Started")
+    } else {
+        (icons::glyph::TOGGLE_OFF, "Stopped")
+    };
     vec![
-        Item::Toggle(Toggle {
-            id: ids::page(id, "startstop"),
-            label: if running { "⏸" } else { "▶" }.into(),
-            value: running,
-            tooltip: if running { "Started" } else { "Stopped" }.into(),
-        }),
-        label(ids::page(id, "title"), display_name(inst)),
-        Item::Tool(Tool {
-            id: ids::page(id, "rename"),
-            label: "✎".into(),
-            tooltip: t(HEADER, "Rename effect"),
-        }),
-        Item::Tool(Tool {
-            id: ids::page(id, "close"),
-            label: "✕".into(),
-            tooltip: t(HEADER, "Remove effect"),
-        }),
+        icons::tool(ids::page(id, "startstop"), glyph, state),
+        grow(vec![label(ids::page(id, "title"), display_name(inst))]),
+        icons::tool(
+            ids::page(id, "rename"),
+            icons::glyph::RENAME,
+            t(HEADER, "Rename effect"),
+        ),
+        icons::tool(
+            ids::page(id, "close"),
+            icons::glyph::CLOSE,
+            t(HEADER, "Remove effect"),
+        ),
     ]
 }
 
@@ -59,34 +58,53 @@ pub fn display_name(inst: &Instance) -> String {
     }
 }
 
+/// The expand/collapse glyph: up while the description shows.
+fn info_glyph(open: bool) -> char {
+    if open {
+        icons::glyph::CHEVRON_UP
+    } else {
+        icons::glyph::CHEVRON_DOWN
+    }
+}
+
 fn items(id: u64, inst: &Instance, info_open: bool) -> Vec<Item> {
     let info = inst.info();
+    // OpenRGBEffectPage: a raised frame with preview, expand, name and Patterns over the
+    // description and timing, a frame of common settings, a frame of effect settings.
     let mut items = vec![
-        row(
-            ids::page(id, "top"),
-            vec![
-                Item::Tool(Tool {
-                    id: ids::page(id, "preview"),
-                    label: "📺".into(),
-                    tooltip: t(PAGE, "Preview"),
-                }),
-                label(
-                    ids::page(id, "name"),
-                    format!("<b>{}</b>", t(info.class_name, info.ui_name)),
+        Item::Panel(Panel {
+            id: ids::page(id, "head"),
+            frame: true,
+            items: vec![
+                row(
+                    ids::page(id, "top"),
+                    vec![
+                        icons::tool(
+                            ids::page(id, "preview"),
+                            icons::glyph::TV,
+                            t(PAGE, "Preview"),
+                        ),
+                        icons::tool(
+                            ids::page(id, "info"),
+                            info_glyph(info_open),
+                            t(PAGE, "Expand/Collapse"),
+                        ),
+                        grow(vec![label(
+                            ids::page(id, "name"),
+                            format!("<b>{}</b>", t(info.class_name, info.ui_name)),
+                        )]),
+                        patterns_menu(id),
+                    ],
                 ),
-                Item::Toggle(Toggle {
-                    id: ids::page(id, "info"),
-                    label: "▾".into(),
-                    value: info_open,
-                    tooltip: t(PAGE, "Expand/Collapse"),
-                }),
-                patterns_menu(id),
+                column(ids::page(id, "info_panel"), info_items(id, inst, info_open)),
             ],
-        ),
-        column(ids::page(id, "info_panel"), info_items(id, inst, info_open)),
+            ..Panel::default()
+        }),
         Item::Panel(Panel {
             id: ids::page(id, "common"),
+            frame: true,
             form: true,
+            fill_fields: true,
             items: common(id, inst),
             ..Panel::default()
         }),
@@ -95,9 +113,11 @@ fn items(id: u64, inst: &Instance, info_open: bool) -> Vec<Item> {
         let scope = Ids::new(ids::custom_prefix(id));
         items.push(Item::Panel(Panel {
             id: ids::page(id, "custom"),
-            title: " ".into(),
-            // Label/field rows, like the C++ effects' grid layouts.
+            frame: true,
+            // Label/field rows; previews, buttons and checkboxes span the width, like the
+            // C++ effects' grid layouts.
             form: true,
+            fill_fields: true,
             stretch: info.expand_custom_settings,
             items: inst.effect.ui(&scope),
             ..Panel::default()
@@ -112,7 +132,10 @@ fn info_items(id: u64, inst: &Instance, open: bool) -> Vec<Item> {
     }
     let info = inst.info();
     vec![
-        label(ids::page(id, "desc"), t(info.class_name, info.description)),
+        label(
+            ids::page(id, "desc"),
+            format!("<i>{}</i>", t(info.class_name, info.description)),
+        ),
         label(ids::page(id, "time"), "-"),
     ]
 }
@@ -172,7 +195,33 @@ fn check(id: String, text: String, value: bool) -> Item {
 fn common(id: u64, inst: &Instance) -> Vec<Item> {
     let info = inst.info();
     let b = &inst.base;
-    let mut rows = Vec::new();
+    // The C++ grid order: Brightness, FPS, Temperature + Tint, Speed, slider 2, colours.
+    let mut rows = vec![
+        slider(
+            ids::page(id, "brightness"),
+            t(PAGE, "Brightness"),
+            b.brightness,
+            0,
+            100,
+        ),
+        slider(ids::page(id, "fps"), t(PAGE, "FPS"), b.fps, 1, 60),
+        Item::Panel(Panel {
+            id: ids::page(id, "temperature_row"),
+            label: t(PAGE, "Temperature"),
+            horizontal: true,
+            fill_fields: true,
+            items: vec![
+                spin(
+                    ids::page(id, "temperature"),
+                    t(PAGE, "Temperature"),
+                    b.temperature,
+                ),
+                label("", t(PAGE, "Tint")),
+                spin(ids::page(id, "tint"), t(PAGE, "Tint"), b.tint),
+            ],
+            ..Panel::default()
+        }),
+    ];
     if info.has_speed() {
         rows.push(slider(
             ids::page(id, "speed"),
@@ -192,20 +241,6 @@ fn common(id: u64, inst: &Instance) -> Vec<Item> {
             info.max_slider2,
         ));
     }
-    rows.push(slider(
-        ids::page(id, "brightness"),
-        t(PAGE, "Brightness"),
-        b.brightness,
-        0,
-        100,
-    ));
-    rows.push(spin(
-        ids::page(id, "temperature"),
-        t(PAGE, "Temperature"),
-        b.temperature,
-    ));
-    rows.push(spin(ids::page(id, "tint"), t(PAGE, "Tint"), b.tint));
-    rows.push(slider(ids::page(id, "fps"), t(PAGE, "FPS"), b.fps, 1, 60));
     if info.user_colors > 0 {
         let mut colors: Vec<Item> = (0..info.user_colors as usize)
             .map(|i| {
@@ -354,15 +389,16 @@ fn on_other(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
             false
         }
         "startstop" => {
-            if event.value_bool().unwrap_or(false) {
-                state.engine.start(id);
-            } else {
+            // A plain button showing the state (EffectTabHeader::on_start_stop_clicked).
+            if state.engine.is_running(id) {
                 state.engine.stop(id);
+            } else {
+                state.engine.start(id);
             }
             true
         }
         "info" => {
-            let open = event.value_bool().unwrap_or(false);
+            let open = !state.info_open.contains(&id);
             if open {
                 state.info_open.insert(id);
             } else {
@@ -375,6 +411,10 @@ fn on_other(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
             state
                 .host
                 .update_ui(&Update::items(ids::page(id, "info_panel"), items));
+            state.host.update_ui(&Update::label(
+                ids::page(id, "info"),
+                info_glyph(open).to_string(),
+            ));
             false
         }
         _ => on_color_or_window(state, id, item, event),

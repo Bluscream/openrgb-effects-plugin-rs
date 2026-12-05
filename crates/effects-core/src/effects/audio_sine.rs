@@ -184,6 +184,10 @@ impl Effect for AudioSine {
         self.audio.state_changed(running, services);
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
+    }
+
     fn save(&self) -> Value {
         json!({
             "color_mode": self.color_mode,
@@ -227,6 +231,7 @@ impl Effect for AudioSine {
         let t = |s: &str| tr(c, s);
         vec![
             AudioClient::button(ids, c),
+            slider(ids.id("repeat"), &t("Repeat"), self.repeat.into(), 1, 40),
             slider(ids.id("glow"), &t("Glow"), self.glow.into(), 1, 100),
             slider(
                 ids.id("thickness"),
@@ -235,7 +240,6 @@ impl Effect for AudioSine {
                 0,
                 100,
             ),
-            slider(ids.id("repeat"), &t("Repeat"), self.repeat.into(), 1, 40),
             slider(
                 ids.id("oscillation"),
                 &t("Oscillation"),
@@ -243,6 +247,7 @@ impl Effect for AudioSine {
                 0,
                 100,
             ),
+            self.combo(ids),
             slider(
                 ids.id("color_change_speed"),
                 &t("Cycle speed"),
@@ -250,7 +255,6 @@ impl Effect for AudioSine {
                 0,
                 100,
             ),
-            self.combo(ids),
             color_item(ids.id("background"), &t("Background"), self.background),
             color_item(ids.id("wave_color"), &t("Wave color"), self.wave_color),
         ]

@@ -4,6 +4,7 @@
 pub mod devices;
 pub mod effect_ui;
 pub mod global;
+pub mod icons;
 pub mod ids;
 pub mod page;
 pub mod preview;
@@ -52,6 +53,16 @@ pub fn row(id: impl Into<String>, items: Vec<Item>) -> Item {
     Item::Panel(Panel {
         id: id.into(),
         horizontal: true,
+        items,
+        ..Panel::default()
+    })
+}
+
+/// Items that take the spare width of a row (labels pushing buttons to the right end).
+#[must_use]
+pub fn grow(items: Vec<Item>) -> Item {
+    Item::Panel(Panel {
+        stretch: true,
         items,
         ..Panel::default()
     })

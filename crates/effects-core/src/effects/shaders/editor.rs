@@ -201,6 +201,7 @@ fn tool(ids: &Ids, id: &str, text: &str, tooltip: String) -> Item {
         id: ids.id(id),
         label: text.into(),
         tooltip,
+        ..Tool::default()
     })
 }
 
@@ -282,6 +283,7 @@ impl Editor {
                 current: self.current.clone(),
                 stretch: true,
                 position: String::new(),
+                ..Tabs::default()
             }),
             Item::Panel(Panel {
                 horizontal: true,

@@ -367,6 +367,10 @@ impl Effect for AudioVisualizer {
         self.audio.state_changed(running, services);
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
+    }
+
     fn canvas(&mut self) -> Option<(&'static str, Image)> {
         self.graph.take().map(|g| ("preview", g))
     }
@@ -438,14 +442,15 @@ impl Effect for AudioVisualizer {
             })
         };
         vec![
-            AudioClient::button(ids, UI_CTX),
             Item::Canvas(Canvas {
                 id: ids.id("preview"),
-                width: 256,
+                width: 0,
                 height: 64,
                 scale: true,
+                fill: true,
                 ..Canvas::default()
             }),
+            AudioClient::button(ids, UI_CTX),
             Item::Label {
                 id: String::new(),
                 text: format!("<b>{}</b>", t("Rendering options")),
@@ -460,11 +465,11 @@ impl Effect for AudioVisualizer {
                 suffix: String::new(),
                 tooltip: String::new(),
             },
-            float(
-                "doubleSpinBox_Animation_Speed",
-                "Animation Speed",
-                self.anim_speed,
-                1_000_000.0,
+            combo(
+                "comboBox_Single_Color_Mode",
+                "Single Color Mode",
+                &SINGLE_COLOR_LABELS,
+                self.single_color_mode,
             ),
             combo(
                 "comboBox_Background_Mode",
@@ -478,17 +483,17 @@ impl Effect for AudioVisualizer {
                 &PATTERN_LABELS,
                 self.frgd_mode,
             ),
-            combo(
-                "comboBox_Single_Color_Mode",
-                "Single Color Mode",
-                &SINGLE_COLOR_LABELS,
-                self.single_color_mode,
-            ),
             float(
                 "doubleSpinBox_Background_Timeout",
                 "Background Timeout",
                 self.background_timeout,
                 120_000_000_000.0,
+            ),
+            float(
+                "doubleSpinBox_Animation_Speed",
+                "Animation Speed",
+                self.anim_speed,
+                1_000_000.0,
             ),
             check(
                 ids.id("checkBox_Reactive_Background"),

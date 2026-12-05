@@ -280,9 +280,10 @@ impl Effect for CustomGradientWave {
             // The `gradient` label showing the 100 x 1 gradient image.
             Item::Canvas(Canvas {
                 id: ids.id("gradient"),
-                width: 100,
-                height: 12,
+                width: 0,
+                height: 20,
                 scale: true,
+                fill: true,
                 ..Canvas::default()
             }),
             combo(ids.id("preset"), "Preset", &presets, self.preset_index()),

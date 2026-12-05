@@ -1,7 +1,7 @@
 //! The device list (`DeviceList`, `DeviceListItem`, `ZoneListItem`): which zones the shown
 //! effect drives, their direction and brightness.
 
-use super::{ids, label, row, t};
+use super::{grow, icons, ids, label, row, t};
 use crate::state::State;
 use effects_core::engine::{LiveZone, ZoneKey};
 use openrgb_plugin::ui::{Event, Item, Panel, Scroll, Slider, Toggle, Update};
@@ -18,24 +18,14 @@ pub fn column(state: &State) -> Item {
             row(
                 "devices.bar",
                 vec![
-                    Item::Toggle(Toggle {
-                        id: ids::SHOW_BRIGHTNESS.into(),
-                        label: "☀".into(),
-                        value: state.show_brightness,
-                        tooltip: t(LIST, "Toggle brightness sliders"),
-                    }),
-                    Item::Toggle(Toggle {
-                        id: ids::SELECT_ALL.into(),
-                        label: t(LIST, "Select all"),
-                        value: state.select_all,
-                        tooltip: String::new(),
-                    }),
-                    Item::Toggle(Toggle {
-                        id: ids::REVERSE_ALL.into(),
-                        label: t(LIST, "Reverse all"),
-                        value: state.reverse_all,
-                        tooltip: String::new(),
-                    }),
+                    icons::toggle(
+                        ids::SHOW_BRIGHTNESS,
+                        icons::glyph::SUN,
+                        state.show_brightness,
+                        t(LIST, "Toggle brightness sliders"),
+                    ),
+                    wide_toggle(ids::SELECT_ALL, t(LIST, "Select all"), state.select_all),
+                    wide_toggle(ids::REVERSE_ALL, t(LIST, "Reverse all"), state.reverse_all),
                 ],
             ),
             Item::Scroll(Scroll {
@@ -48,13 +38,43 @@ pub fn column(state: &State) -> Item {
     })
 }
 
-fn toggle(id: String, text: &str, value: bool, tooltip: String) -> Item {
+/// "Select all" / "Reverse all": checkable buttons sharing the toolbar's width.
+fn wide_toggle(id: &str, text: String, value: bool) -> Item {
     Item::Toggle(Toggle {
-        id,
-        label: text.into(),
+        id: id.into(),
+        label: text,
         value,
-        tooltip,
+        stretch: true,
+        ..Toggle::default()
     })
+}
+
+/// The enable glyph follows the state (`UpdateCheckState`).
+fn enable_glyph(on: bool) -> char {
+    if on {
+        icons::glyph::CHECK_O
+    } else {
+        icons::glyph::CHECK
+    }
+}
+
+/// A device or zone row: the name takes the spare width, the buttons line up at the right.
+fn entry(
+    id: String,
+    name: String,
+    on: bool,
+    reversed: bool,
+    ids: (String, String),
+    tips: (&str, &str),
+) -> Item {
+    row(
+        id,
+        vec![
+            grow(vec![label("", name)]),
+            icons::toggle(ids.0, enable_glyph(on), on, tips.0),
+            icons::toggle(ids.1, icons::glyph::ARROWS_EXCHANGE, reversed, tips.1),
+        ],
+    )
 }
 
 fn brightness(id: String, value: u32) -> Item {
@@ -86,13 +106,13 @@ fn rows(state: &State) -> Vec<Item> {
             if !group.has_direct {
                 title = format!("⚠ {title}");
             }
-            let mut items = vec![row(
+            let mut items = vec![entry(
                 format!("dev.{n}.row"),
-                vec![
-                    label("", title),
-                    toggle(ids::device(n, "enable"), "✔", all_on, add.clone()),
-                    toggle(ids::device(n, "reverse"), "⇄", all_rev, flip.clone()),
-                ],
+                title,
+                all_on,
+                all_rev,
+                (ids::device(n, "enable"), ids::device(n, "reverse")),
+                (&add, &flip),
             )];
             if state.show_brightness {
                 items.push(brightness(
@@ -107,7 +127,7 @@ fn rows(state: &State) -> Vec<Item> {
             }
             Item::Panel(Panel {
                 id: format!("dev.{n}.frame"),
-                title: " ".into(),
+                frame: true,
                 items,
                 ..Panel::default()
             })
@@ -123,23 +143,13 @@ fn zone_row(
     add: &str,
     flip: &str,
 ) -> Vec<Item> {
-    let mut items = vec![row(
+    let mut items = vec![entry(
         format!("zone.{index}.row"),
-        vec![
-            label("", format!("• {}", zone.display_name)),
-            toggle(
-                ids::zone(index, "enable"),
-                "✔",
-                selected.contains(&zone.key),
-                add.to_owned(),
-            ),
-            toggle(
-                ids::zone(index, "reverse"),
-                "⇄",
-                zone.reverse,
-                flip.to_owned(),
-            ),
-        ],
+        format!("• {}", zone.display_name),
+        selected.contains(&zone.key),
+        zone.reverse,
+        (ids::zone(index, "enable"), ids::zone(index, "reverse")),
+        (add, flip),
     )];
     if state.show_brightness {
         items.push(brightness(ids::zone(index, "brightness"), zone.brightness));

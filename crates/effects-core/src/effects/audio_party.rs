@@ -11,7 +11,7 @@ use crate::info::{Base, Category, EffectInfo};
 use crate::services::Services;
 use crate::zone::Zone;
 use fastrand::Rng;
-use openrgb_plugin_core::ui::{Canvas, Event, Float, Image, Item, Range};
+use openrgb_plugin_core::ui::{Canvas, Event, Float, Image, Item, Range, Update};
 use serde_json::{Value, json};
 
 pub(crate) static INFO: EffectInfo = EffectInfo {
@@ -209,6 +209,10 @@ impl Effect for AudioParty {
         self.audio.state_changed(running, services);
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
+    }
+
     fn canvas(&mut self) -> Option<(&'static str, Image)> {
         self.graph.take().map(|g| ("preview", g))
     }
@@ -251,12 +255,13 @@ impl Effect for AudioParty {
         vec![
             Item::Canvas(Canvas {
                 id: ids.id("preview"),
-                width: 256,
-                height: 64,
+                width: 0,
+                height: 128,
                 stretch: false,
                 scale: true,
                 interactive: false,
                 tooltip: String::new(),
+                fill: true,
             }),
             AudioClient::button(ids, c),
             slider(
@@ -266,12 +271,6 @@ impl Effect for AudioParty {
                 2,
                 16,
             ),
-            Item::Float(Float {
-                id: ids.id("effect_threshold"),
-                label: tr(c, "Effect threshold"),
-                value: f64::from(self.effect_threshold),
-                ..Float::default()
-            }),
             Item::Range(Range {
                 id: ids.id("zones"),
                 label: tr(c, "Zones"),
@@ -280,6 +279,12 @@ impl Effect for AudioParty {
                 low: self.motion_zone_stop.into(),
                 high: self.color_zone_stop.into(),
                 tooltip: String::new(),
+            }),
+            Item::Float(Float {
+                id: ids.id("effect_threshold"),
+                label: tr(c, "Effect threshold"),
+                value: f64::from(self.effect_threshold),
+                ..Float::default()
             }),
         ]
     }

@@ -363,6 +363,10 @@ impl Effect for AudioBubbles {
         self.audio.state_changed(running, services);
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
+    }
+
     fn canvas(&mut self) -> Option<(&'static str, Image)> {
         if self.gradient_dirty {
             self.gradient_dirty = false;
@@ -416,23 +420,32 @@ impl Effect for AudioBubbles {
         presets.push(t("Custom"));
         let spawn = usize::try_from(self.spawn_mode).unwrap_or(usize::MAX);
         vec![
-            Item::Canvas(Canvas {
-                id: ids.id("preview"),
-                width: 256,
-                height: 100,
-                scale: true,
-                ..Canvas::default()
-            }),
             AudioClient::button(ids, c),
-            Self::combo(ids, "preset", "Preset", presets, self.preset_index()),
             colors_item(ids.id("colorsPicker"), "", &self.colors),
             Item::Canvas(Canvas {
-                id: ids.id("gradient"),
-                width: 256,
-                height: 12,
+                id: ids.id("preview"),
+                width: 0,
+                height: 100,
                 scale: true,
+                fill: true,
                 ..Canvas::default()
             }),
+            Item::Canvas(Canvas {
+                id: ids.id("gradient"),
+                width: 0,
+                height: 20,
+                scale: true,
+                fill: true,
+                ..Canvas::default()
+            }),
+            Self::combo(ids, "preset", "Preset", presets, self.preset_index()),
+            Self::combo(
+                ids,
+                "spawnMode",
+                "Bubbles spawn",
+                SPAWN_MODES.iter().map(|m| t(m)).collect(),
+                spawn,
+            ),
             slider(
                 ids.id("trigger"),
                 &t("Volume trigger"),
@@ -448,13 +461,6 @@ impl Effect for AudioBubbles {
                 32,
             ),
             slider(
-                ids.id("speed_mult"),
-                &t("Speed"),
-                self.speed_mult.into(),
-                1,
-                1000,
-            ),
-            slider(
                 ids.id("max_expansion"),
                 &t("Max expansion"),
                 self.max_expansion.into(),
@@ -468,12 +474,12 @@ impl Effect for AudioBubbles {
                 1,
                 200,
             ),
-            Self::combo(
-                ids,
-                "spawnMode",
-                "Bubbles spawn",
-                SPAWN_MODES.iter().map(|m| t(m)).collect(),
-                spawn,
+            slider(
+                ids.id("speed_mult"),
+                &t("Speed"),
+                self.speed_mult.into(),
+                1,
+                1000,
             ),
         ]
     }

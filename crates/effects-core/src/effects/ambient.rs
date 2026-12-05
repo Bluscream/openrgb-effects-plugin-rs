@@ -288,6 +288,7 @@ impl Ambient {
                     scale: true,
                     interactive: true,
                     tooltip: String::new(),
+                    fill: false,
                 })],
             },
         });
@@ -485,32 +486,32 @@ impl Effect for Ambient {
         let t = |s: &str| tr(c, s);
         let mut items = vec![
             Item::Combo(Combo {
-                id: ids.id("mode"),
-                label: t("Mode"),
-                options: vec![t("Scaled average"), t("Screen copy")],
-                value: self.mode.into(),
-                tooltip: String::new(),
-            }),
-            Item::Combo(Combo {
                 id: ids.id("screen"),
                 label: t("Screen"),
                 options: screen_names(),
                 value: self.screen_index.into(),
                 tooltip: String::new(),
             }),
-            slider(
-                ids.id("framerate"),
-                &t("Framerate"),
-                self.framerate.into(),
-                1,
-                60,
-            ),
+            Item::Combo(Combo {
+                id: ids.id("mode"),
+                label: t("Mode"),
+                options: vec![t("Scaled average"), t("Screen copy")],
+                value: self.mode.into(),
+                tooltip: String::new(),
+            }),
             slider(
                 ids.id("smoothness"),
                 &t("Smoothness"),
                 self.smoothness.into(),
                 0,
                 99,
+            ),
+            slider(
+                ids.id("framerate"),
+                &t("Framerate"),
+                self.framerate.into(),
+                1,
+                60,
             ),
             Item::Panel(Panel {
                 horizontal: true,
@@ -539,14 +540,14 @@ impl Effect for Ambient {
                 id: ids.id("crop_frame"),
                 form: true,
                 items: vec![
-                    spin(ids, "left", "Left", self.left, 0, 9999),
-                    spin(ids, "top", "Top", self.top, 0, 9999),
-                    spin(ids, "width", "Width", self.width, 0, 9999),
-                    spin(ids, "height", "Height", self.height, 0, 9999),
                     Item::Button {
                         id: ids.id("select_rectangle"),
                         label: t("Select rectangle..."),
                     },
+                    spin(ids, "left", "Left", self.left, 0, 9999),
+                    spin(ids, "top", "Top", self.top, 0, 9999),
+                    spin(ids, "width", "Width", self.width, 0, 9999),
+                    spin(ids, "height", "Height", self.height, 0, 9999),
                 ],
                 ..Panel::default()
             }));

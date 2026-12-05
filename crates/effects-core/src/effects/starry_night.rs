@@ -367,7 +367,6 @@ impl Effect for StarryNight {
 
     fn ui(&self, ids: &Ids) -> Vec<Item> {
         vec![
-            colors_item(ids.id("colorsPickerStar"), "", &self.star_colors),
             color_item(ids.id("backColor"), "Background color:", self.back_color),
             slider(
                 ids.id("backColorBrightness"),
@@ -376,6 +375,7 @@ impl Effect for StarryNight {
                 0,
                 100,
             ),
+            colors_item(ids.id("colorsPickerStar"), "", &self.star_colors),
             slider(
                 ids.id("starDensity"),
                 "Star density",

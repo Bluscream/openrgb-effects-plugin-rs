@@ -415,6 +415,10 @@ impl Effect for Shaders {
         self.set_audio_running(services);
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
+    }
+
     fn canvas(&mut self) -> Option<(&'static str, Image)> {
         self.preview.take().map(|p| ("preview", p))
     }
@@ -482,52 +486,11 @@ impl Effect for Shaders {
 
     fn ui(&self, ids: &Ids) -> Vec<Item> {
         let c = INFO.class_name;
-        let mut items = vec![
-            Item::Combo(Combo {
-                id: ids.id("shaders"),
-                label: String::new(),
-                options: self
-                    .paths
-                    .iter()
-                    .map(|p| display_name(p).to_owned())
-                    .collect(),
-                value: self.current_shader,
-                tooltip: String::new(),
-            }),
-            Item::Panel(Panel {
-                horizontal: true,
-                items: vec![
-                    button(ids, "edit", "Edit shader"),
-                    button(ids, "save_shader_as", "Save shader as..."),
-                    button(ids, "open_shaders_folder", "Open shaders folder"),
-                    button(ids, "time_reset", "Reset time"),
-                ],
-                ..Panel::default()
-            }),
-            Item::Panel(Panel {
-                horizontal: true,
-                items: vec![
-                    spin(ids, "width", "Width", self.width),
-                    spin(ids, "height", "Height", self.height),
-                ],
-                ..Panel::default()
-            }),
-            check(
-                ids.id("invert_time"),
-                &tr(c, "Invert time"),
-                self.invert_time,
-            ),
-            check(ids.id("use_audio"), &tr(c, "Use audio"), self.use_audio),
-        ];
-        if self.use_audio {
-            items.push(AudioClient::button(ids, c));
-        }
-        items.push(check(
-            ids.id("show_rendering"),
-            &tr(c, "Show rendering"),
-            self.show_rendering,
-        ));
+        // C++ grid: preview, size, show rendering, use audio | audio settings,
+        // invert time | reset time, shader list | edit | save as | open folder.
+        let mut items = Vec::new();
         if self.show_rendering {
+            // A plain QLabel (no scaled contents): the frame at its native size.
             items.push(Item::Canvas(Canvas {
                 id: ids.id("preview"),
                 width: 128,
@@ -536,6 +499,53 @@ impl Effect for Shaders {
                 ..Canvas::default()
             }));
         }
+        items.push(Item::Panel(Panel {
+            horizontal: true,
+            items: vec![
+                spin(ids, "width", "Width", self.width),
+                spin(ids, "height", "Height", self.height),
+            ],
+            ..Panel::default()
+        }));
+        items.push(check(
+            ids.id("show_rendering"),
+            &tr(c, "Show rendering"),
+            self.show_rendering,
+        ));
+        items.push(check(
+            ids.id("use_audio"),
+            &tr(c, "Use audio"),
+            self.use_audio,
+        ));
+        if self.use_audio {
+            items.push(AudioClient::button(ids, c));
+        }
+        items.push(check(
+            ids.id("invert_time"),
+            &tr(c, "Invert time"),
+            self.invert_time,
+        ));
+        items.push(button(ids, "time_reset", "Reset time"));
+        items.push(Item::Combo(Combo {
+            id: ids.id("shaders"),
+            label: String::new(),
+            options: self
+                .paths
+                .iter()
+                .map(|p| display_name(p).to_owned())
+                .collect(),
+            value: self.current_shader,
+            tooltip: String::new(),
+        }));
+        items.push(Item::Panel(Panel {
+            horizontal: true,
+            items: vec![
+                button(ids, "edit", "Edit shader"),
+                button(ids, "save_shader_as", "Save shader as..."),
+                button(ids, "open_shaders_folder", "Open shaders folder"),
+            ],
+            ..Panel::default()
+        }));
         items
     }
 

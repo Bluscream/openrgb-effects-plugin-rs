@@ -83,7 +83,7 @@ available, so drag-and-drop and some dialogs were not exercised.
 ## 8. Now playing
 
 - [ ] Windows GSMTC (title, artist, album, playing, thumbnail) (implemented, not verified live)
-- [ ] Linux MPRIS — **not implemented** (no now-playing data on Linux)
+- [ ] Linux MPRIS (implemented in `crates/mpris`: player choice, metadata, `file://` art `[unit]`; D-Bus part type-checked for Linux, not run)
 - [ ] 1 s poll, art on track change or while missing, TrackChanged published (implemented)
 - [x] Palette: median cut on 64x64 sample, 2x boxes, merge within distance 24, vibrant colour first `[unit]` (ties may split differently from `std::nth_element`)
 - [x] Placeholder formatting `{title} {artist} {album} {time}`, escapes, separator tidying `[unit]` (the C++ `tst_nowplaying` cases)
@@ -113,7 +113,10 @@ and categories against the C++ list.
 
 ### Known UI differences
 
-- Canvases (spectrum graphs, previews) keep their aspect ratio instead of stretching.
+- Layout follows the C++ .ui files (framed header, common and effect frames, C++ icon font,
+  control order per effect, single two-handle range slider) `[live]` (Effects tab, Audio Party,
+  audio settings); the preview window layout was not exercised live.
+- Rust-only: "Automatic amplitude" in the audio settings `[unit]` `[live]`.
 - Custom Blink reorders patterns with buttons instead of drag and drop.
 - Layer settings windows have no patterns menu or description.
 

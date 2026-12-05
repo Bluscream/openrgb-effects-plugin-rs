@@ -271,6 +271,7 @@ impl Effect for CustomBlink {
                 id: ids.id(id),
                 label: label.to_owned(),
                 tooltip: tooltip.to_owned(),
+                ..Tool::default()
             })
         };
         let row = |items: Vec<Item>| {

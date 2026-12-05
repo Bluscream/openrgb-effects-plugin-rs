@@ -10,7 +10,7 @@ use crate::info::{Base, Category, EffectInfo};
 use crate::services::Services;
 use crate::zone::Zone;
 use fastrand::Rng;
-use openrgb_plugin_core::ui::{Event, Item};
+use openrgb_plugin_core::ui::{Event, Item, Update};
 use serde_json::{Value, json};
 
 pub(crate) static INFO: EffectInfo = EffectInfo {
@@ -128,6 +128,10 @@ impl Effect for AudioVUMeter {
 
     fn state_changed(&mut self, running: bool, services: &Services) {
         self.audio.state_changed(running, services);
+    }
+
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
     }
 
     fn save(&self) -> Value {

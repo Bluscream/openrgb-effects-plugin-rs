@@ -20,7 +20,10 @@
 
 ## Known gaps
 
-- Linux: MPRIS now playing not implemented; Linux build untested.
+- Linux: MPRIS backend written and type-checked (`cargo check -p openrgb-effects-mpris --target
+  x86_64-unknown-linux-gnu`), not run; the whole plugin does not cross-check from Windows
+  (khronos-egl needs a Linux pkg-config sysroot). Remote (http) album art is skipped.
+- UI now mirrors the C++ layouts; preview window not checked live.
 - Shaders always compile as GLSL 450; editor styles and texture previews missing.
 - Ambient's rectangle selection is a window, not a screen overlay; no Wayland restore token.
 - Canvases keep aspect ratio; some dialogs (patterns, global settings, preview window, tray)
@@ -29,5 +32,5 @@
 ## Next
 
 1. Live-exercise the remaining dialogs once interactive input is available.
-2. MPRIS backend, GLSL version handling, canvas stretch option in the SDK.
+2. Run MPRIS on a Linux desktop; GLSL version handling.
 3. v1.0.0 when the gaps above are closed.

@@ -88,14 +88,14 @@ impl Effect for ColorWheel {
 
     fn ui(&self, ids: &Ids) -> Vec<Item> {
         vec![
+            slider(ids.id("cx"), "Center X", self.cx.into(), 0, 100),
+            slider(ids.id("cy"), "Center Y", self.cy.into(), 0, 100),
             combo(
                 ids.id("direction"),
                 "Direction",
                 &["Clockwise", "Counter-clockwise"],
                 self.direction as usize,
             ),
-            slider(ids.id("cx"), "Center X", self.cx.into(), 0, 100),
-            slider(ids.id("cy"), "Center Y", self.cy.into(), 0, 100),
         ]
     }
 

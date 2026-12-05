@@ -1,7 +1,7 @@
 //! The tab's layout, the effect tabs and the "Effects..." menu (`OpenRGBEffectTab`,
 //! `EffectList`, `EffectTabHeader`).
 
-use super::{button, ids, label, page, t};
+use super::{icons, ids, label, page, t};
 use crate::state::State;
 use effects_core::info::Category;
 use effects_core::registry;
@@ -10,21 +10,29 @@ use openrgb_plugin::ui::{Form, Item, Menu, MenuEntry, Page, Tabs, Update};
 /// The whole tab.
 pub fn form(state: &State) -> Form {
     Form {
-        items: vec![Item::Columns {
-            stretch: true,
-            items: vec![
-                Item::Tabs(Tabs {
-                    id: ids::TABS.into(),
-                    pages: pages(state),
-                    current: current_key(state),
-                    stretch: true,
-                    position: "west".into(),
-                }),
-                super::devices::column(state),
-            ],
-        }],
+        items: vec![
+            icons::font_item(),
+            Item::Columns {
+                stretch: true,
+                items: vec![
+                    Item::Tabs(Tabs {
+                        id: ids::TABS.into(),
+                        pages: pages(state),
+                        current: current_key(state),
+                        stretch: true,
+                        position: "west".into(),
+                        // EffectList / EffectTabHeader are 220 px wide.
+                        header_width: HEADER_WIDTH,
+                    }),
+                    super::devices::column(state),
+                ],
+            },
+        ],
     }
 }
+
+/// Width of the left-hand list rows.
+const HEADER_WIDTH: u32 = 220;
 
 /// The key of the page to show.
 pub fn current_key(state: &State) -> String {
@@ -58,15 +66,21 @@ fn home(_state: &State) -> Page {
     Page {
         key: ids::HOME.into(),
         title: String::new(),
+        // EffectList: start/stop-all button, then the full-width "Effects..." menu.
         header: vec![
+            icons::tool(
+                ids::TOGGLE_ALL,
+                icons::glyph::PLAY_TRACK_NEXT_O,
+                t("EffectList", "Start/Stop all effects"),
+            ),
             Item::Menu(Menu {
                 id: ids::MENU.into(),
                 label: t("EffectList", "Effects..."),
                 entries: menu_entries(),
                 searchable: true,
-                tooltip: String::new(),
+                stretch: true,
+                ..Menu::default()
             }),
-            button(ids::TOGGLE_ALL, "⏯"),
         ],
         items: vec![label(
             "",

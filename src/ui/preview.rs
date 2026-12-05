@@ -1,11 +1,11 @@
 //! The live preview window (`LivePreviewController`): the effect drawn on a virtual matrix or
 //! strip, with presets, custom size, reverse, scaling and brightness.
 
-use super::{ids, label, row, t};
+use super::{grow, icons, ids, row, t};
 use crate::state::{PreviewSettings, State};
 use effects_core::engine::Preview;
 use effects_core::zone::ZoneShape;
-use openrgb_plugin::ui::{Canvas, Combo, Event, Form, Item, Slider, Window};
+use openrgb_plugin::ui::{Canvas, Combo, Event, Form, Item, Panel, Slider, Window};
 use std::sync::{Arc, PoisonError};
 
 const CTX: &str = "LivePreviewController";
@@ -93,43 +93,56 @@ fn window(state: &State, id: u64, p: &PreviewSettings) -> Window {
         width: 420,
         height: 520,
         form: Form {
+            // LivePreviewController: matrix preset, custom size rows, Reverse / Scale content,
+            // brightness, then the image.
             items: vec![
-                row(
-                    w("top"),
-                    vec![
-                        label("", "☀"),
-                        Item::Slider(Slider {
-                            id: w("brightness"),
-                            value: brightness.into(),
-                            max: 100,
-                            tooltip: t(CTX, "Brightness"),
-                            ..Slider::default()
-                        }),
+                Item::Panel(Panel {
+                    id: w("settings"),
+                    form: true,
+                    fill_fields: true,
+                    items: vec![
                         Item::Combo(Combo {
                             id: w("preset"),
                             options: PRESETS.iter().map(|p| p.0.to_owned()).collect(),
                             value: p.preset.map_or(-1, |i| i64::try_from(i).unwrap_or(0)),
                             ..Combo::default()
                         }),
-                    ],
-                ),
-                row(
-                    w("size"),
-                    vec![
                         int(w("width"), t(CTX, "Custom width"), p.width),
                         int(w("height"), t(CTX, "Custom height"), p.height),
-                        Item::Check {
-                            id: w("reverse"),
-                            label: t(CTX, "Reverse"),
-                            value: p.reverse,
-                            tooltip: String::new(),
-                        },
-                        Item::Check {
-                            id: w("scale"),
-                            label: t(CTX, "Scale content"),
-                            value: p.scale,
-                            tooltip: String::new(),
-                        },
+                        Item::Panel(Panel {
+                            id: w("options"),
+                            horizontal: true,
+                            fill_fields: true,
+                            items: vec![
+                                Item::Check {
+                                    id: w("reverse"),
+                                    label: t(CTX, "Reverse"),
+                                    value: p.reverse,
+                                    tooltip: String::new(),
+                                },
+                                Item::Check {
+                                    id: w("scale"),
+                                    label: t(CTX, "Scale content"),
+                                    value: p.scale,
+                                    tooltip: String::new(),
+                                },
+                            ],
+                            ..Panel::default()
+                        }),
+                    ],
+                    ..Panel::default()
+                }),
+                row(
+                    w("top"),
+                    vec![
+                        icons::tool(w("sun"), icons::glyph::SUN, t(CTX, "Brightness")),
+                        grow(vec![Item::Slider(Slider {
+                            id: w("brightness"),
+                            value: brightness.into(),
+                            max: 100,
+                            tooltip: t(CTX, "Brightness"),
+                            ..Slider::default()
+                        })]),
                     ],
                 ),
                 Item::Canvas(Canvas {

@@ -9,7 +9,7 @@ use crate::i18n::tr;
 use crate::info::{Category, EffectInfo};
 use crate::services::Services;
 use crate::zone::Zone;
-use openrgb_plugin_core::ui::{Canvas, Combo, Event, Image, Item, Range};
+use openrgb_plugin_core::ui::{Canvas, Combo, Event, Image, Item, Range, Update};
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 
@@ -271,6 +271,10 @@ impl Effect for AudioSync {
         self.audio.state_changed(running, services);
     }
 
+    fn ui_updates(&mut self) -> Vec<Update> {
+        self.audio.ui_updates()
+    }
+
     fn canvas(&mut self) -> Option<(&'static str, Image)> {
         self.graph.take().map(|g| ("preview", g))
     }
@@ -328,19 +332,13 @@ impl Effect for AudioSync {
         let mut items = vec![
             Item::Canvas(Canvas {
                 id: ids.id("preview"),
-                width: 256,
+                width: 0,
                 height: 64,
                 scale: true,
+                fill: true,
                 ..Canvas::default()
             }),
             AudioClient::button(ids, c),
-            slider(
-                ids.id("color_fade_speed"),
-                &t("Color fade speed"),
-                self.fade_step.into(),
-                1,
-                99,
-            ),
             slider(
                 ids.id("hue_shift"),
                 &t("Hue shift"),
@@ -348,6 +346,21 @@ impl Effect for AudioSync {
                 0,
                 360,
             ),
+            slider(
+                ids.id("color_fade_speed"),
+                &t("Color fade speed"),
+                self.fade_step.into(),
+                1,
+                99,
+            ),
+            Self::combo(
+                ids,
+                "saturation",
+                "Saturation",
+                &SATURATION_MODES,
+                self.saturation_mode,
+            ),
+            Self::combo(ids, "roll_mode", "Roll mode", &ROLL_MODES, self.roll_mode),
             Item::Range(Range {
                 id: ids.id("bypass"),
                 label: t("Band-pass filter"),
@@ -357,14 +370,6 @@ impl Effect for AudioSync {
                 high: self.bypass_max.into(),
                 tooltip: String::new(),
             }),
-            Self::combo(
-                ids,
-                "saturation",
-                "Saturation",
-                &SATURATION_MODES,
-                self.saturation_mode,
-            ),
-            Self::combo(ids, "roll_mode", "Roll mode", &ROLL_MODES, self.roll_mode),
             check(
                 ids.id("silent_color"),
                 &t("Silent color"),
