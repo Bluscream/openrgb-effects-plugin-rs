@@ -20,6 +20,17 @@ tested:
 - **`[unit]`** — deterministic unit tests (maths, JSON round trips, parsing).
 - **`[live]`** — exercised in a separate OpenRGB instance with the built DLL.
 
+At a glance:
+
+| Area | State |
+| --- | --- |
+| Effects | all 59 registered; 47 match the C++ bit for bit, the rest (random, clock, GIF, text, layers, screen, shaders) unit-tested |
+| Audio | capture (WASAPI loopback / inputs), signal processor identical to the C++, per-effect audio dialog |
+| Now playing | Windows GSMTC with album-art palette; Linux MPRIS not implemented |
+| Shaders | Shadertoy-style GLSL over wgpu/naga, multipass, textures, audio; always GLSL 450 |
+| UI | effect tabs, device list, patterns, preview, global settings, 18 translations |
+| Profiles | C++ profile and settings JSON load unchanged |
+
 [STATUS.md](STATUS.md) is the working checkpoint (what is done, what is next).
 
 ## Install
