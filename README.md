@@ -89,6 +89,9 @@ code where they are reproduced). Known differences:
   `effects_tab_columns` in `EffectSettings.json`); the header foldout shows the current track
   with album art and palette; album colours cross-fade on track changes and can use the
   dominant colour only (`NowPlayingDominantColor`, written only when set).
+- Rust-only: "Only album-art colours" for every effect (`OnlyAlbumArtColors`): each LED's output
+  colour is moved onto the album palette by hue, brightness kept, cross-fading on track
+  changes; colours pass through unchanged while nothing with art plays.
 
 ## License
 
