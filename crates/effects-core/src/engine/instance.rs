@@ -23,6 +23,8 @@ pub struct Instance {
     pub rng: Rng,
     /// A running cross-fade of the user colours (album colours on a track change)
     pub color_fade: Option<ColorFade>,
+    /// The palette mapping of "Only album-art colours"
+    pub album_map: super::album_map::AlbumMap,
 }
 
 /// How long the user colours take to cross-fade to new album colours.
@@ -113,6 +115,7 @@ impl Instance {
             custom_name: String::new(),
             rng,
             color_fade: None,
+            album_map: super::album_map::AlbumMap::default(),
         })
     }
 
@@ -203,6 +206,9 @@ impl Instance {
             // Rust-only key, written only when set so C++-shaped JSON stays unchanged.
             j.insert("NowPlayingDominantColor".into(), true.into());
         }
+        if b.album_only {
+            j.insert("OnlyAlbumArtColors".into(), true.into());
+        }
         if !b.user_colors.is_empty() {
             j.insert("UserColors".into(), colors_json(&b.user_colors));
         }
@@ -241,6 +247,9 @@ impl Instance {
         }
         if let Some(r) = v.get("NowPlayingDominantColor").and_then(Value::as_bool) {
             b.album_dominant = r;
+        }
+        if let Some(r) = v.get("OnlyAlbumArtColors").and_then(Value::as_bool) {
+            b.album_only = r;
         }
         let defaults = source == Source::Profile;
         match uint(v, "Brightness") {
@@ -399,6 +408,10 @@ mod tests {
         i.apply_json(&json!({"NowPlayingDominantColor": true}), Source::Pattern);
         assert!(i.base.album_dominant);
         assert_eq!(i.to_json(false)["NowPlayingDominantColor"], true);
+        assert!(i.to_json(false).get("OnlyAlbumArtColors").is_none());
+        i.apply_json(&json!({"OnlyAlbumArtColors": true}), Source::Pattern);
+        assert!(i.base.album_only);
+        assert_eq!(i.to_json(false)["OnlyAlbumArtColors"], true);
     }
 
     #[test]

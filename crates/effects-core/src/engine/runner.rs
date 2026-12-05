@@ -131,7 +131,8 @@ fn run(shared: &Shared, id: u64, stop: &AtomicBool) {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let inst = &mut *guard;
-            inst.advance_fade(shared.services.clock.millis());
+            let now_ms = shared.services.clock.millis();
+            inst.advance_fade(now_ms);
             let mut taken: Vec<(Option<ZoneKey>, Vec<Color>)> = targets
                 .iter()
                 .map(|t| (t.key, buffers.remove(&t.key).unwrap_or_default()))
@@ -164,9 +165,25 @@ fn run(shared: &Shared, id: u64, stop: &AtomicBool) {
             if !updates.is_empty() {
                 shared.sink.updates(id, updates);
             }
-            inst.base.fps.max(1)
+            // "Only album-art colours": map the output, never the effect's own buffers.
+            let album = inst.base.album_only.then(|| {
+                inst.album_map
+                    .update(&shared.services.now_playing().palette, now_ms);
+                (inst.album_map.clone(), now_ms)
+            });
+            (inst.base.fps.max(1), album)
         };
-        write(shared, id, &targets, &buffers);
+        let (fps, album) = fps;
+        match album {
+            None => write(shared, id, &targets, &buffers),
+            Some((map, now)) => {
+                let mapped: HashMap<Option<ZoneKey>, Vec<Color>> = buffers
+                    .iter()
+                    .map(|(k, v)| (*k, v.iter().map(|c| map.map(*c, now)).collect()))
+                    .collect();
+                write(shared, id, &targets, &mapped);
+            }
+        }
         let took = frame_start.elapsed();
         let uptime = begin.elapsed().as_secs();
         if last_report != Some(uptime) {

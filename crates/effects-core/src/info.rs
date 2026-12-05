@@ -144,6 +144,9 @@ pub struct Base {
     /// Rust-only: with `now_playing`, every colour takes the album's dominant colour instead
     /// of the palette in order (`NowPlayingDominantColor`, ignored by the C++)
     pub album_dominant: bool,
+    /// Rust-only: every LED's output colour is moved onto the album palette, brightness kept
+    /// (`OnlyAlbumArtColors`, ignored by the C++; see `engine::album_map`)
+    pub album_only: bool,
 }
 
 impl Default for Base {
@@ -160,6 +163,7 @@ impl Default for Base {
             tint: 0,
             now_playing: false,
             album_dominant: false,
+            album_only: false,
         }
     }
 }

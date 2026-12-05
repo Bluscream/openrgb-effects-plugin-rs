@@ -2,6 +2,7 @@
 //! threads and the profile format (`EffectManager` and the profile half of
 //! `OpenRGBEffectTab`).
 
+pub mod album_map;
 mod instance;
 mod runner;
 mod state;
