@@ -69,6 +69,11 @@
     {"name": "noise-map", "class": "NoiseMap", "speed": 50, "frames": 120, "capture": [1, 2, 60, 120]},
     {"name": "noise-map-inverse-left", "class": "NoiseMap", "speed": 30, "custom": {"colors_choice": 1, "motion": 2, "motion_speed": 40, "octaves": 4, "frequency": 0.3, "amplitude": 1.5, "lacunarity": 2.0, "persistence": 0.4}, "frames": 100, "capture": [1, 50, 100]},
     {"name": "noise-map-custom-down", "class": "NoiseMap", "speed": 70, "custom": {"colors_choice": 2, "colors": [255, 65280, 16711680, 65535], "motion": 1, "motion_speed": 10}, "frames": 100, "capture": [1, 50, 100]},
-    {"name": "noise-map-raw", "class": "NoiseMap", "speed": 50, "custom": {"frequency": 0.12000001, "motion": 9, "colors_choice": 0}, "frames": 20, "capture": [20]}
+    {"name": "noise-map-raw", "class": "NoiseMap", "speed": 50, "custom": {"frequency": 0.12000001, "motion": 9, "colors_choice": 0}, "frames": 20, "capture": [20]},
+    {"name": "mask-default", "class": "Mask", "colors": [255, 65280], "frames": 2, "capture": [2]},
+    {"name": "mask-rect", "class": "Mask", "colors": [16711680, 65535], "custom": {"x": 0.25, "y": 0.3, "w": 0.5, "h": 0.4, "invert_colors": true}, "frames": 1, "capture": [1]},
+    {"name": "mask-left-only", "class": "Mask", "colors": [255, 16777215], "custom": {"x": 0.4, "w": 1.0, "h": 1.0}, "frames": 1, "capture": [1]},
+    {"name": "bouncing-ball", "class": "BouncingBall", "zones": [{"type": "linear", "leds": 26}, {"type": "linear", "leds": 7, "reverse": true}, {"type": "single", "leds": 3}], "frames": 300, "capture": [1, 2, 30, 61, 120, 200, 300]},
+    {"name": "bouncing-ball-custom", "class": "BouncingBall", "fps": 30, "brightness": 70, "zones": [{"type": "linear", "leds": 40}, {"type": "linear", "leds": 12}], "custom": {"radius": 3, "gravity": 20, "spectrumVelocity": 77, "dropHeightPercent": 60, "horizontalVelocity": 5}, "frames": 200, "capture": [1, 50, 100, 150, 200]}
   ]
 }

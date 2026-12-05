@@ -12,6 +12,7 @@ mod audio_sync;
 mod audio_visualizer;
 mod audio_vu_meter;
 mod bloom;
+mod bouncing_ball;
 mod breathing;
 mod breathing_circle;
 mod bubbles;
@@ -29,6 +30,7 @@ mod gradient_wave;
 mod hypnotoad;
 mod lightning;
 mod marquee;
+mod mask;
 mod mosaic;
 mod motion_point;
 mod motion_points;
@@ -129,5 +131,7 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(fractal_motion::FractalMotion),
     entry!(hypnotoad::Hypnotoad),
     entry!(noise_map::NoiseMap),
+    entry!(mask::Mask),
+    entry!(bouncing_ball::BouncingBall),
     entry!(text_marquee::TextMarquee),
 ];

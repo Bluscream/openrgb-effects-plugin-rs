@@ -20,7 +20,8 @@ EFFECTS =                                                                       
     SpectrumCycling Swap Visor ZigZag Spiral Policing RandomMarquee RandomSpin CustomMarquee   \
     DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack                  \
     Wavy SwirlCircles CrossingBeams RotatingBeam Clock                                          \
-    Sunrise SmoothBlink CustomBlink CustomGradientWave FractalMotion Hypnotoad NoiseMap
+    Sunrise SmoothBlink CustomBlink CustomGradientWave FractalMotion Hypnotoad NoiseMap         \
+    Mask BouncingBall
 
 INCLUDEPATH +=                                                                                  \
     $$ROOT                                                                                      \
