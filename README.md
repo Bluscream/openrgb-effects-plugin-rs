@@ -83,8 +83,12 @@ code where they are reproduced). Known differences:
   zbus; `file://` album art only, remote art URLs are skipped). The Linux backend is
   type-checked for `x86_64-unknown-linux-gnu` but not yet run on a Linux desktop.
 - Rust-only addition: "Automatic amplitude" in the audio settings (saved as `auto_amplitude`,
-  ignored by the C++ plugin). It follows the loudness instead of the fixed Amplitude; the
-  Amplitude box then shows the gain in use.
+  ignored by the C++ plugin). It slowly follows the overall loudness instead of the fixed
+  Amplitude (beats keep their contrast); the Amplitude box then shows the gain in use.
+- Rust-only additions to the Effects tab: resizable columns (widths kept as
+  `effects_tab_columns` in `EffectSettings.json`); the header foldout shows the current track
+  with album art and palette; album colours cross-fade on track changes and can use the
+  dominant colour only (`NowPlayingDominantColor`, written only when set).
 
 ## License
 
