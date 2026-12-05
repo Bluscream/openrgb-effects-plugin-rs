@@ -7,7 +7,7 @@ use super::processor::{AudioData, AudioSignalProcessor};
 use crate::effect::UiCtx;
 use crate::services::{AudioService, Services};
 use crate::settings::AudioSettings;
-use openrgb_plugin_core::ui::{Event, Item};
+use openrgb_plugin_core::ui::{Event, Item, Update};
 use serde_json::Value;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, PoisonError, RwLock};
@@ -44,7 +44,13 @@ pub struct AudioClient {
     id: u64,
     running: bool,
     service: Option<Arc<dyn AudioService>>,
+    /// The automatic amplitude last shown in the dialog
+    shown_gain: Option<u32>,
+    frames_since_shown: u32,
 }
+
+/// Frames between refreshes of the shown automatic amplitude.
+const GAIN_REFRESH_FRAMES: u32 = 15;
 
 impl std::fmt::Debug for AudioClient {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -74,6 +80,8 @@ impl AudioClient {
             id: NEXT_CLIENT.fetch_add(1, Ordering::Relaxed),
             running: false,
             service: None,
+            shown_gain: None,
+            frames_since_shown: 0,
         }
     }
 
@@ -146,6 +154,23 @@ impl AudioClient {
         }
     }
 
+    /// After a frame: shows the automatic amplitude in the dialog's Amplitude box (local ids),
+    /// a few times a second and only when the rounded gain changed.
+    pub fn ui_updates(&mut self) -> Vec<Update> {
+        let Some(gain) = self.processor.auto_gain() else {
+            return Vec::new();
+        };
+        self.frames_since_shown += 1;
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // clamped gain
+        let shown = gain.round() as u32;
+        if self.frames_since_shown < GAIN_REFRESH_FRAMES || self.shown_gain == Some(shown) {
+            return Vec::new();
+        }
+        self.frames_since_shown = 0;
+        self.shown_gain = Some(shown);
+        vec![Update::value(format!("{PREFIX}amplitude"), shown)]
+    }
+
     /// The "Audio settings" button (translated in the effect's `class` context).
     #[must_use]
     pub fn button(ids: &crate::effect::Ids, class: &str) -> Item {
@@ -166,6 +191,10 @@ impl AudioClient {
                 &self.settings,
                 &devices,
             ));
+            for u in dialog::opened(PREFIX, &self.settings) {
+                ui.update(u);
+            }
+            self.shown_gain = None;
             return true;
         }
         if event.id == WINDOW {
@@ -175,6 +204,9 @@ impl AudioClient {
             return false;
         };
         let applied = dialog::apply(&mut self.settings, PREFIX, item, event);
+        if item == dialog::AUTO {
+            self.shown_gain = None;
+        }
         for u in applied.updates {
             ui.update(u);
         }
@@ -226,6 +258,25 @@ mod tests {
         let log: Vec<(bool, i32)> = rec.0.lock().unwrap().iter().map(|e| (e.0, e.1)).collect();
         assert_eq!(log, vec![(true, 0), (false, 0), (true, 1), (false, 1)]);
         c.process(60, &services);
+    }
+
+    #[test]
+    fn the_automatic_gain_is_shown_a_few_times_a_second() {
+        let services = Services::fixed();
+        let mut c = AudioClient::new();
+        assert!(c.ui_updates().is_empty(), "manual: nothing to show");
+        c.settings.auto_amplitude = true;
+        let mut shown = Vec::new();
+        for _ in 0..GAIN_REFRESH_FRAMES * 3 {
+            c.process(60, &services);
+            shown.extend(c.ui_updates());
+        }
+        // Silence: the gain holds at the manual amplitude, shown once.
+        let json = serde_json::to_value(&shown).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!([{"id": "audio.amplitude", "value": 100}])
+        );
     }
 
     #[test]

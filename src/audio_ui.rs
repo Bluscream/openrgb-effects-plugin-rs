@@ -18,6 +18,9 @@ pub fn open(state: &State) {
         &state.settings.audio_settings,
         &devices,
     ));
+    for u in dialog::opened(&prefix, &state.settings.audio_settings) {
+        state.host.update_ui(&u);
+    }
 }
 
 /// An event of the global audio settings window.

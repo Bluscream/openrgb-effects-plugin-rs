@@ -1,6 +1,7 @@
 //! Port of `AudioSignalProcessor`: turns the shared 512-value capture window into the 256-bin
 //! `fft` / `fft_fltr` spectra the audio effects read, step for step in single precision.
 
+use super::agc::{Agc, spectrum_peak};
 use super::fft::{apply_window, blackman, hamming, hanning, rfft};
 use crate::settings::AudioSettings;
 
@@ -38,6 +39,8 @@ impl AudioData {
 #[derive(Debug, Clone)]
 pub struct AudioSignalProcessor {
     data: AudioData,
+    /// The automatic amplitude while `auto_amplitude` is on
+    agc: Option<Agc>,
 }
 
 impl Default for AudioSignalProcessor {
@@ -62,13 +65,19 @@ impl AudioSignalProcessor {
         hanning(&mut data.win_hanning);
         hamming(&mut data.win_hamming);
         blackman(&mut data.win_blackman);
-        Self { data }
+        Self { data, agc: None }
     }
 
     /// The spectra.
     #[must_use]
     pub fn data(&self) -> &AudioData {
         &self.data
+    }
+
+    /// The automatic amplitude in use (Amplitude units), while `auto_amplitude` is on.
+    #[must_use]
+    pub fn auto_gain(&self) -> Option<f32> {
+        self.agc.as_ref().map(Agc::gain)
     }
 
     /// `SetNormalization`: clears `fft` and computes the normalisation curve.
@@ -95,9 +104,13 @@ impl AudioSignalProcessor {
             *v *= decay;
         }
         let mut tmp = *window;
-        let amplitude = s.amplitude as f32;
-        for v in &mut tmp {
-            *v *= amplitude;
+        // Manual: scale first, exactly like the C++. Automatic: everything up to here is
+        // linear, so the spectrum is measured at gain 1 and scaled afterwards.
+        if !s.auto_amplitude {
+            let amplitude = s.amplitude as f32;
+            for v in &mut tmp {
+                *v *= amplitude;
+            }
         }
         match s.window_mode {
             1 => apply_window(&mut tmp, &d.win_hanning),
@@ -108,6 +121,15 @@ impl AudioSignalProcessor {
         rfft(&mut tmp, 256);
         tmp[0] = tmp[2];
         apply_window(&mut tmp, &d.fft_nrml);
+        if s.auto_amplitude {
+            let agc = self.agc.get_or_insert_with(|| Agc::new(s.amplitude as f32));
+            let gain = agc.update(spectrum_peak(&tmp), fps);
+            for v in &mut tmp {
+                *v *= gain;
+            }
+        } else {
+            self.agc = None;
+        }
         magnitudes(&mut d.fft, &tmp);
         match s.avg_mode {
             0 => average_binning(&mut d.fft, s.avg_size.clamp(1, 256) as usize),
@@ -237,5 +259,40 @@ mod tests {
         p.process(60, &s, &tone);
         assert!(p.data().fft.iter().any(|v| *v > 0.0));
         assert!(p.data().fft_fltr.iter().any(|v| *v > 0.0));
+        assert_eq!(p.auto_gain(), None);
+    }
+
+    #[test]
+    fn automatic_amplitude_brings_quiet_input_up() {
+        let quiet: [f32; 512] = std::array::from_fn(|k| {
+            #[allow(clippy::cast_precision_loss)]
+            let x = (k / 2) as f32 * 0.4;
+            0.02 * x.sin()
+        });
+        // No averaging, so the loudest bin is not smeared over its neighbours.
+        let manual = AudioSettings {
+            avg_size: 1,
+            ..AudioSettings::default()
+        };
+        let auto = AudioSettings {
+            auto_amplitude: true,
+            ..manual.clone()
+        };
+        let peak = |s: &AudioSettings| {
+            let mut p = AudioSignalProcessor::new();
+            p.set_normalization(s);
+            p.process(60, s, &quiet);
+            (
+                p.data().fft.iter().copied().fold(0.0, f32::max),
+                p.auto_gain(),
+            )
+        };
+        let (m, none) = peak(&manual);
+        let (a, gain) = peak(&auto);
+        assert_eq!(none, None);
+        let gain = gain.expect("automatic gain in use");
+        assert!(gain > 100.0, "{gain}");
+        // The loudest bin lands near the top (the log filter maps 0.9 to about 0.81).
+        assert!(a > 0.75 && a <= 1.0 && a > m, "{a} vs {m}");
     }
 }

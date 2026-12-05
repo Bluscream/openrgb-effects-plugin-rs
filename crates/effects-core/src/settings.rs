@@ -115,6 +115,9 @@ pub struct AudioSettings {
     pub nrml_scl: f32,
     /// 16-band equaliser gains
     pub equalizer: [f32; 16],
+    /// Rust-only: follow the level automatically instead of the fixed `amplitude`
+    /// ([`crate::audio::agc`]). Missing in C++ files (off); the C++ ignores the key.
+    pub auto_amplitude: bool,
 }
 
 impl Default for AudioSettings {
@@ -130,6 +133,7 @@ impl Default for AudioSettings {
             nrml_ofst: 0.04,
             nrml_scl: 0.5,
             equalizer: [1.0; 16],
+            auto_amplitude: false,
         }
     }
 }
@@ -155,6 +159,32 @@ mod tests {
         assert!((s.audio_settings.equalizer[15] - 2.0).abs() < f32::EPSILON);
         let round = GlobalSettings::from_json(&s.to_json());
         assert_eq!(round, s);
+    }
+
+    #[test]
+    fn automatic_amplitude_is_an_optional_extra_key() {
+        // C++ files have no such key: off, everything else as written.
+        let s: AudioSettings =
+            serde_json::from_str(r#"{"audio_device": 1, "amplitude": 250}"#).expect("parses");
+        assert!(!s.auto_amplitude);
+        assert_eq!(s.amplitude, 250);
+        let on = AudioSettings {
+            auto_amplitude: true,
+            ..s
+        };
+        let json = serde_json::to_value(&on).expect("serialises");
+        assert_eq!(json["auto_amplitude"], true);
+        assert_eq!(json["amplitude"], 250);
+        let back: AudioSettings = serde_json::from_value(json).expect("parses");
+        assert_eq!(back, on);
+        let global = GlobalSettings {
+            audio_settings: on.clone(),
+            ..GlobalSettings::default()
+        };
+        assert_eq!(
+            GlobalSettings::from_json(&global.to_json()).audio_settings,
+            on
+        );
     }
 
     #[test]

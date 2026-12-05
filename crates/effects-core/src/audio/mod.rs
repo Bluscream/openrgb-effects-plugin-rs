@@ -1,6 +1,7 @@
 //! Audio analysis shared by the audio effects: the chuck FFT and the `AudioSignalProcessor`
 //! port. Capture itself is a [`crate::services::AudioService`] the plugin provides.
 
+pub mod agc;
 pub mod client;
 pub mod dialog;
 pub mod fft;
