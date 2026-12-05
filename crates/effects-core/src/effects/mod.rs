@@ -24,13 +24,16 @@ mod custom_gradient_wave;
 mod custom_marquee;
 mod double_rotating_rainbow;
 mod fill;
+mod fractal_motion;
 mod gradient_wave;
+mod hypnotoad;
 mod lightning;
 mod marquee;
 mod mosaic;
 mod motion_point;
 mod motion_points;
 mod moving_panes;
+mod noise_map;
 mod policing;
 mod radial_rainbow;
 mod rain;
@@ -40,6 +43,7 @@ mod random_spin;
 mod rotating_beam;
 mod rotating_rainbow;
 mod sequence;
+mod simplex;
 mod smooth_blink;
 mod sparkle_fade;
 mod spectrum_cycling;
@@ -122,5 +126,8 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(sparkle_fade::SparkleFade),
     entry!(custom_blink::CustomBlink),
     entry!(custom_gradient_wave::CustomGradientWave),
+    entry!(fractal_motion::FractalMotion),
+    entry!(hypnotoad::Hypnotoad),
+    entry!(noise_map::NoiseMap),
     entry!(text_marquee::TextMarquee),
 ];

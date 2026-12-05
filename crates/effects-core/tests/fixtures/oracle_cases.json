@@ -60,6 +60,15 @@
     {"name": "custom-gradient-wave-radial-out", "class": "CustomGradientWave", "speed": 40, "custom": {"colors": [1501204, 9300480, 13991425, 16727477, 12845197, 1501204], "direction": 2, "height": 30, "width": 70, "spread": 50}, "frames": 200, "capture": [1, 99, 200]},
     {"name": "custom-gradient-wave-radial-in", "class": "CustomGradientWave", "speed": 13, "custom": {"colors": [255, 65280, 16711680], "direction": 3, "height": 80, "width": 10}, "frames": 150, "capture": [150]},
     {"name": "custom-gradient-wave-1", "class": "CustomGradientWave", "custom": {"colors": [65280]}, "frames": 10, "capture": [10]},
-    {"name": "custom-gradient-wave-7", "class": "CustomGradientWave", "speed": 200, "custom": {"colors": [255, 65280, 16711680, 65535, 16776960, 16711935, 8421504]}, "frames": 60, "capture": [1, 30, 60]}
+    {"name": "custom-gradient-wave-7", "class": "CustomGradientWave", "speed": 200, "custom": {"colors": [255, 65280, 16711680, 65535, 16776960, 16711935, 8421504]}, "frames": 60, "capture": [1, 30, 60]},
+    {"name": "fractal-motion", "class": "FractalMotion", "speed": 50, "colors": [16744192], "frames": 200, "capture": [1, 2, 100, 200]},
+    {"name": "fractal-motion-custom", "class": "FractalMotion", "speed": 120, "colors": [65535], "custom": {"background": 4194304, "thickness": 5, "amplitude": 3.33, "frequency": 7.5, "freq_m1": 2.1, "freq_m7": 0.9, "freq_m12": 0.5}, "frames": 150, "capture": [1, 75, 150]},
+    {"name": "hypnotoad", "class": "Hypnotoad", "speed": 50, "frames": 200, "capture": [1, 2, 100, 200]},
+    {"name": "hypnotoad-custom", "class": "Hypnotoad", "speed": 23, "custom": {"color_mode": 1, "colors": [255, 65280, 16711680], "animation_speed": 37, "color_rotation_speed": 61, "animation_direction": 1, "color_rotation_direction": 1, "spacing": 3, "thickness": 4, "cx": 20, "cy": 80}, "frames": 150, "capture": [1, 75, 150]},
+    {"name": "hypnotoad-raw", "class": "Hypnotoad", "speed": 77, "custom": {"animation_speed": 10.7, "color_rotation_speed": 99.5, "thickness": 10}, "frames": 30, "capture": [30]},
+    {"name": "noise-map", "class": "NoiseMap", "speed": 50, "frames": 120, "capture": [1, 2, 60, 120]},
+    {"name": "noise-map-inverse-left", "class": "NoiseMap", "speed": 30, "custom": {"colors_choice": 1, "motion": 2, "motion_speed": 40, "octaves": 4, "frequency": 0.3, "amplitude": 1.5, "lacunarity": 2.0, "persistence": 0.4}, "frames": 100, "capture": [1, 50, 100]},
+    {"name": "noise-map-custom-down", "class": "NoiseMap", "speed": 70, "custom": {"colors_choice": 2, "colors": [255, 65280, 16711680, 65535], "motion": 1, "motion_speed": 10}, "frames": 100, "capture": [1, 50, 100]},
+    {"name": "noise-map-raw", "class": "NoiseMap", "speed": 50, "custom": {"frequency": 0.12000001, "motion": 9, "colors_choice": 0}, "frames": 20, "capture": [20]}
   ]
 }

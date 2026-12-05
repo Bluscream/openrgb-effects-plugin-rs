@@ -20,7 +20,7 @@ EFFECTS =                                                                       
     SpectrumCycling Swap Visor ZigZag Spiral Policing RandomMarquee RandomSpin CustomMarquee   \
     DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack                  \
     Wavy SwirlCircles CrossingBeams RotatingBeam Clock                                          \
-    Sunrise SmoothBlink CustomBlink CustomGradientWave
+    Sunrise SmoothBlink CustomBlink CustomGradientWave FractalMotion Hypnotoad NoiseMap
 
 INCLUDEPATH +=                                                                                  \
     $$ROOT                                                                                      \
@@ -29,6 +29,7 @@ INCLUDEPATH +=                                                                  
     $$ROOT/OpenRGB/qt                                                                           \
     $$ROOT/OpenRGB/RGBController                                                                \
     $$ROOT/OpenRGB/dependencies/json                                                            \
+    $$ROOT/Dependencies/SimplexNoise/src                                                        \
 
 SOURCES +=                                                                                      \
     oracle.cpp                                                                                  \
@@ -40,6 +41,7 @@ SOURCES +=                                                                      
     $$ROOT/ColorsPicker.cpp                                                                     \
     $$ROOT/QTooltipedSlider.cpp                                                                 \
     $$ROOT/OpenRGB/qt/hsv.cpp                                                                   \
+    $$ROOT/Dependencies/SimplexNoise/src/SimplexNoise.cpp                                       \
     $$ROOT/OpenRGB/StringUtils.cpp                                                              \
     $$ROOT/OpenRGB/RGBController/RGBController.cpp                                              \
     $$ROOT/OpenRGB/RGBController/RGBController_Virtual.cpp                                      \
