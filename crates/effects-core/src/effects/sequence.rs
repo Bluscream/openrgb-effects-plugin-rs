@@ -19,7 +19,7 @@ pub(crate) static INFO: EffectInfo = EffectInfo {
     slider2_name: "Fade time",
     has_custom_settings: true,
     supports_random: false,
-    ..EffectInfo::new("Sequence", "Sequence", Category::Simple)
+    ..EffectInfo::new("Sequence", "Sequence", Category::Advanced)
 };
 
 /// Sequence.

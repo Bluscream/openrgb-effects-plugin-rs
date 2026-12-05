@@ -17,7 +17,7 @@ pub(crate) static INFO: EffectInfo = EffectInfo {
     min_slider2: 1,
     max_slider2: 100,
     slider2_name: "Spiral shape",
-    ..EffectInfo::new("Spiral", "Spiral", Category::Rainbow)
+    ..EffectInfo::new("Spiral", "Spiral", Category::Advanced)
 };
 
 /// Spiral.

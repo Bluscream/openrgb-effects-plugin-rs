@@ -16,7 +16,7 @@ pub(crate) static INFO: EffectInfo = EffectInfo {
     min_slider2: 1,
     max_slider2: 100,
     slider2_name: "Number of points",
-    ..EffectInfo::new("MotionPoints", "Motion Points", Category::Random)
+    ..EffectInfo::new("MotionPoints", "Motion Points", Category::Simple)
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

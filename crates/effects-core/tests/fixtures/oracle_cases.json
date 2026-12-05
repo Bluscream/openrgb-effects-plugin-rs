@@ -37,6 +37,16 @@
     {"name": "radial-rainbow-squares", "class": "RadialRainbow", "speed": 37, "slider2": 13, "custom": {"cx": 20, "cy": 90, "shape": 1}, "frames": 200, "capture": [1, 199]},
     {"name": "sequence", "class": "Sequence", "speed": 10, "slider2": 4, "custom": {"colors": [255, 65280, 16711680]}, "frames": 900, "capture": [1, 50, 59, 60, 61, 70, 99, 100, 300, 900]},
     {"name": "stack-horizontal", "class": "Stack", "speed": 10, "colors": [16744448], "custom": {"direction": 0}, "frames": 600, "capture": [1, 5, 30, 120, 300, 600]},
-    {"name": "stack-vertical", "class": "Stack", "speed": 17, "colors": [65535], "custom": {"direction": 1}, "frames": 300, "capture": [1, 30, 300]}
+    {"name": "stack-vertical", "class": "Stack", "speed": 17, "colors": [65535], "custom": {"direction": 1}, "frames": 300, "capture": [1, 30, 300]},
+    {"name": "wavy", "class": "Wavy", "colors": [255, 16711680], "custom": {"WaveFrequency": 3, "WaveSpeed": 50, "OscillationSpeed": 100}, "frames": 900, "capture": [1, 2, 100, 600, 601, 900]},
+    {"name": "wavy-default", "class": "Wavy", "colors": [65280, 16711935], "frames": 200, "capture": [200]},
+    {"name": "swirl-circles", "class": "SwirlCircles", "speed": 50, "slider2": 50, "colors": [255, 65280], "custom": {"radius": 1}, "frames": 200, "capture": [1, 2, 100, 200]},
+    {"name": "crossing-beams", "class": "CrossingBeams", "speed": 5, "colors": [16711680, 255], "custom": {"v_speed": 37, "h_speed": 61, "glow": 40, "thickness": 2}, "frames": 300, "capture": [1, 2, 150, 300]},
+    {"name": "rotating-beam-0", "class": "RotatingBeam", "speed": 50, "slider2": 10, "colors": [255, 16776960], "custom": {"mode": 0, "thickness": 1}, "frames": 120, "capture": [1, 60, 120]},
+    {"name": "rotating-beam-1", "class": "RotatingBeam", "speed": 31, "slider2": 25, "colors": [65280, 128], "custom": {"mode": 1, "thickness": 0}, "frames": 120, "capture": [120]},
+    {"name": "rotating-beam-2", "class": "RotatingBeam", "speed": 50, "slider2": 10, "colors": [255, 16776960], "custom": {"mode": 2, "thickness": 2}, "frames": 120, "capture": [119]},
+    {"name": "rotating-beam-3", "class": "RotatingBeam", "speed": 50, "slider2": 10, "colors": [255, 16776960], "custom": {"mode": 3, "thickness": 2}, "frames": 120, "capture": [77]},
+    {"name": "rotating-beam-4", "class": "RotatingBeam", "speed": 50, "slider2": 10, "colors": [255, 16776960], "custom": {"mode": 4, "thickness": 2}, "frames": 120, "capture": [55]},
+    {"name": "rotating-beam-5", "class": "RotatingBeam", "speed": 50, "slider2": 50, "colors": [255, 16776960], "custom": {"mode": 5, "thickness": 0}, "frames": 120, "capture": [33]}
   ]
 }

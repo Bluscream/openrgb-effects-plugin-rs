@@ -18,7 +18,8 @@ EFFECTS =                                                                       
     Breathing BreathingCircle Comet Fill GradientWave Marquee MotionPoint MovingPanes           \
     RainbowWave RotatingRainbow                                                                 \
     SpectrumCycling Swap Visor ZigZag Spiral Policing RandomMarquee RandomSpin CustomMarquee   \
-    DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack
+    DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack                  \
+    Wavy SwirlCircles CrossingBeams RotatingBeam Clock
 
 INCLUDEPATH +=                                                                                  \
     $$ROOT                                                                                      \

@@ -2,7 +2,11 @@
 //! cases in `fixtures/oracle_cases.json` and stored the LED colours in
 //! `fixtures/oracle_out.json`; this test runs the Rust ports on the same inputs.
 // Test code over trusted fixtures: values are small and non-negative.
-#![allow(clippy::unwrap_used, clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+#![allow(
+    clippy::unwrap_used,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss
+)]
 
 use openrgb_effects_core::BaseField;
 use openrgb_effects_core::color::Color;

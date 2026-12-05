@@ -4,8 +4,10 @@ mod common;
 
 mod breathing;
 mod breathing_circle;
+mod clock;
 mod color_wheel;
 mod comet;
+mod crossing_beams;
 mod custom_marquee;
 mod double_rotating_rainbow;
 mod fill;
@@ -19,13 +21,17 @@ mod radial_rainbow;
 mod rainbow_wave;
 mod random_marquee;
 mod random_spin;
+mod rotating_beam;
 mod rotating_rainbow;
 mod sequence;
 mod spectrum_cycling;
 mod spiral;
 mod stack;
 mod swap;
+mod swirl_circles;
+mod two_hsv;
 mod visor;
+mod wavy;
 mod zigzag;
 
 pub use common::{
@@ -70,5 +76,10 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(stack::Stack),
     entry!(swap::Swap),
     entry!(visor::Visor),
+    entry!(clock::Clock),
+    entry!(crossing_beams::CrossingBeams),
+    entry!(wavy::Wavy),
+    entry!(swirl_circles::SwirlCircles),
+    entry!(rotating_beam::RotatingBeam),
     entry!(zigzag::ZigZag),
 ];

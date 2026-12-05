@@ -1,0 +1,299 @@
+{
+  "effects": [
+    {
+      "class": "Ambient",
+      "ui_name": "Ambient",
+      "category": "Special"
+    },
+    {
+      "class": "AudioBubbles",
+      "ui_name": "Audio Bubbles",
+      "category": "Audio"
+    },
+    {
+      "class": "AudioParty",
+      "ui_name": "Audio Party",
+      "category": "Audio"
+    },
+    {
+      "class": "AudioSine",
+      "ui_name": "Audio Sine",
+      "category": "Audio"
+    },
+    {
+      "class": "AudioStar",
+      "ui_name": "Audio Star",
+      "category": "Audio"
+    },
+    {
+      "class": "AudioSync",
+      "ui_name": "Audio Sync",
+      "category": "Audio"
+    },
+    {
+      "class": "AudioVisualizer",
+      "ui_name": "Audio Visualizer",
+      "category": "Audio"
+    },
+    {
+      "class": "AudioVUMeter",
+      "ui_name": "Audio VU Meter",
+      "category": "Audio"
+    },
+    {
+      "class": "Bloom",
+      "ui_name": "Bloom",
+      "category": "Random"
+    },
+    {
+      "class": "BouncingBall",
+      "ui_name": "Bouncing Ball",
+      "category": "Advanced"
+    },
+    {
+      "class": "Breathing",
+      "ui_name": "Breathing",
+      "category": "Simple"
+    },
+    {
+      "class": "BreathingCircle",
+      "ui_name": "Breathing Circle",
+      "category": "Simple"
+    },
+    {
+      "class": "Bubbles",
+      "ui_name": "Bubbles",
+      "category": "Advanced"
+    },
+    {
+      "class": "Clock",
+      "ui_name": "Clock",
+      "category": "Simple"
+    },
+    {
+      "class": "ColorWheel",
+      "ui_name": "Color Wheel",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Comet",
+      "ui_name": "Comet",
+      "category": "Simple"
+    },
+    {
+      "class": "CrossingBeams",
+      "ui_name": "Crossing Beams",
+      "category": "Beams"
+    },
+    {
+      "class": "CustomBlink",
+      "ui_name": "Custom Blink",
+      "category": "Advanced"
+    },
+    {
+      "class": "CustomGradientWave",
+      "ui_name": "Custom Gradient Wave",
+      "category": "Rainbow"
+    },
+    {
+      "class": "CustomMarquee",
+      "ui_name": "Custom Marquee",
+      "category": "Advanced"
+    },
+    {
+      "class": "DoubleRotatingRainbow",
+      "ui_name": "Double Rotating Rainbow",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Fill",
+      "ui_name": "Fill",
+      "category": "Simple"
+    },
+    {
+      "class": "FractalMotion",
+      "ui_name": "Fractal Motion",
+      "category": "Advanced"
+    },
+    {
+      "class": "GifPlayer",
+      "ui_name": "Gif Player",
+      "category": "Special"
+    },
+    {
+      "class": "GradientWave",
+      "ui_name": "GradientWave",
+      "category": "Advanced"
+    },
+    {
+      "class": "Hypnotoad",
+      "ui_name": "Hypnotoad",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Layers",
+      "ui_name": "Layers",
+      "category": "Special"
+    },
+    {
+      "class": "Lightning",
+      "ui_name": "Lightning",
+      "category": "Random"
+    },
+    {
+      "class": "Marquee",
+      "ui_name": "Marquee",
+      "category": "Simple"
+    },
+    {
+      "class": "Mask",
+      "ui_name": "Mask",
+      "category": "Special"
+    },
+    {
+      "class": "Mosaic",
+      "ui_name": "Mosaic",
+      "category": "Simple"
+    },
+    {
+      "class": "MotionPoint",
+      "ui_name": "Motion Point",
+      "category": "Simple"
+    },
+    {
+      "class": "MotionPoints",
+      "ui_name": "Motion Points",
+      "category": "Simple"
+    },
+    {
+      "class": "MovingPanes",
+      "ui_name": "Moving Panes",
+      "category": "Advanced"
+    },
+    {
+      "class": "NoiseMap",
+      "ui_name": "Noise Map",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Policing",
+      "ui_name": "Policing",
+      "category": "Simple"
+    },
+    {
+      "class": "RadialRainbow",
+      "ui_name": "Radial Rainbow",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Rain",
+      "ui_name": "Rain",
+      "category": "Advanced"
+    },
+    {
+      "class": "RainbowWave",
+      "ui_name": "Rainbow Wave",
+      "category": "Rainbow"
+    },
+    {
+      "class": "RandomMarquee",
+      "ui_name": "Random Marquee",
+      "category": "Random"
+    },
+    {
+      "class": "RandomSpin",
+      "ui_name": "Random Spin",
+      "category": "Random"
+    },
+    {
+      "class": "RotatingBeam",
+      "ui_name": "Rotating Beam",
+      "category": "Beams"
+    },
+    {
+      "class": "RotatingRainbow",
+      "ui_name": "Rotating Rainbow",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Sequence",
+      "ui_name": "Sequence",
+      "category": "Advanced"
+    },
+    {
+      "class": "Shaders",
+      "ui_name": "Shaders",
+      "category": "Special"
+    },
+    {
+      "class": "SmoothBlink",
+      "ui_name": "Smooth Blink",
+      "category": "Advanced"
+    },
+    {
+      "class": "SparkleFade",
+      "ui_name": "Sparkle Fade",
+      "category": "Simple"
+    },
+    {
+      "class": "SpectrumCycling",
+      "ui_name": "Spectrum Cycling",
+      "category": "Rainbow"
+    },
+    {
+      "class": "Spiral",
+      "ui_name": "Spiral",
+      "category": "Advanced"
+    },
+    {
+      "class": "Stack",
+      "ui_name": "Stack",
+      "category": "Simple"
+    },
+    {
+      "class": "StarryNight",
+      "ui_name": "Starry Night",
+      "category": "Advanced"
+    },
+    {
+      "class": "Sunrise",
+      "ui_name": "Sunrise",
+      "category": "Advanced"
+    },
+    {
+      "class": "Swap",
+      "ui_name": "Swap",
+      "category": "Simple"
+    },
+    {
+      "class": "SwirlCircles",
+      "ui_name": "Swirl Circles",
+      "category": "Advanced"
+    },
+    {
+      "class": "SwirlCirclesAudio",
+      "ui_name": "Swirl Circles Audio",
+      "category": "Audio"
+    },
+    {
+      "class": "TextMarquee",
+      "ui_name": "Text Marquee",
+      "category": "Special"
+    },
+    {
+      "class": "Visor",
+      "ui_name": "Visor",
+      "category": "Simple"
+    },
+    {
+      "class": "Wavy",
+      "ui_name": "Wavy",
+      "category": "Advanced"
+    },
+    {
+      "class": "ZigZag",
+      "ui_name": "ZigZag",
+      "category": "Advanced"
+    }
+  ]
+}

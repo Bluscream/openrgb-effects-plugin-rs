@@ -13,7 +13,7 @@ pub(crate) static INFO: EffectInfo = EffectInfo {
     min_speed: 1,
     max_speed: 20,
     user_colors: 1,
-    ..EffectInfo::new("ZigZag", "ZigZag", Category::Simple)
+    ..EffectInfo::new("ZigZag", "ZigZag", Category::Advanced)
 };
 
 /// Zig Zag.

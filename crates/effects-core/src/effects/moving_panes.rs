@@ -18,7 +18,7 @@ pub(crate) static INFO: EffectInfo = EffectInfo {
     max_slider2: 50,
     slider2_name: "Divisions",
     supports_random: false,
-    ..EffectInfo::new("MovingPanes", "Moving Panes", Category::Simple)
+    ..EffectInfo::new("MovingPanes", "Moving Panes", Category::Advanced)
 };
 
 /// Moving Panes.

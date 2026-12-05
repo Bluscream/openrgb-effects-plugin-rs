@@ -18,7 +18,7 @@ pub(crate) static INFO: EffectInfo = EffectInfo {
     max_speed: 50,
     has_custom_settings: true,
     supports_random: false,
-    ..EffectInfo::new("CustomMarquee", "Custom Marquee", Category::Simple)
+    ..EffectInfo::new("CustomMarquee", "Custom Marquee", Category::Advanced)
 };
 
 /// Custom Marquee.
