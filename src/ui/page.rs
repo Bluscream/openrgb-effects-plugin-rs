@@ -352,6 +352,11 @@ fn common(id: u64, inst: &Instance) -> Vec<Item> {
             100,
         ),
         slider(ids::page(id, "fps"), t(PAGE, "FPS"), b.fps, 1, 60),
+        check(
+            ids::page(id, "album_only"),
+            t(PAGE, "Only album-art colours"),
+            b.album_only,
+        ),
         Item::Panel(Panel {
             id: ids::page(id, "temperature_row"),
             label: t(PAGE, "Temperature"),
@@ -511,6 +516,12 @@ pub fn on_event(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
 
 fn on_other(state: &mut State, id: u64, item: &str, event: &Event) -> bool {
     match item {
+        "album_only" => {
+            // Read by the frame thread; nothing to announce to the effect.
+            let on = event.value_bool().unwrap_or(false);
+            state.engine.with(id, |i| i.base.album_only = on);
+            false
+        }
         "album_dominant" => {
             let on = event.value_bool().unwrap_or(false);
             let using = state
