@@ -9,13 +9,17 @@ use openrgb_plugin::ui::{Event, Item, Panel, Scroll, Slider, Toggle, Update};
 const LIST: &str = "DeviceList";
 const ITEM: &str = "DeviceListItem";
 /// Characters of a device or zone name shown on its one line.
-const DEVICE_NAME_CHARS: usize = 32;
+const DEVICE_NAME_CHARS: usize = 30;
+/// Width of the device column in pixels.
+const DEVICE_COLUMN_WIDTH: u32 = 320;
 
 /// The right-hand column: toolbar and scrollable device rows.
 pub fn column(state: &State) -> Item {
     Item::Panel(Panel {
         id: "devices.column".into(),
         fill: true,
+        // OpenRGBEffectTab: the device list frame is 300 px wide at any window size.
+        width: DEVICE_COLUMN_WIDTH,
         items: vec![
             row(
                 "devices.bar",
