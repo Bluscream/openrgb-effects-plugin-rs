@@ -1,7 +1,7 @@
 //! The live preview window (`LivePreviewController`): the effect drawn on a virtual matrix or
 //! strip, with presets, custom size, reverse, scaling and brightness.
 
-use super::{grow, icons, ids, row, t};
+use super::{grow, ids, label, row, t};
 use crate::state::{PreviewSettings, State};
 use effects_core::engine::Preview;
 use effects_core::zone::ZoneShape;
@@ -96,23 +96,24 @@ fn window(state: &State, id: u64, p: &PreviewSettings) -> Window {
             // LivePreviewController: matrix preset, custom size rows, Reverse / Scale content,
             // brightness, then the image.
             items: vec![
+                // Outside the form: the combo spans the full width.
+                Item::Combo(Combo {
+                    id: w("preset"),
+                    options: PRESETS.iter().map(|p| p.0.to_owned()).collect(),
+                    value: p.preset.map_or(-1, |i| i64::try_from(i).unwrap_or(0)),
+                    ..Combo::default()
+                }),
                 Item::Panel(Panel {
                     id: w("settings"),
                     form: true,
                     fill_fields: true,
                     items: vec![
-                        Item::Combo(Combo {
-                            id: w("preset"),
-                            options: PRESETS.iter().map(|p| p.0.to_owned()).collect(),
-                            value: p.preset.map_or(-1, |i| i64::try_from(i).unwrap_or(0)),
-                            ..Combo::default()
-                        }),
                         int(w("width"), t(CTX, "Custom width"), p.width),
                         int(w("height"), t(CTX, "Custom height"), p.height),
+                        // Not grid-like: the checkboxes sit side by side at the left.
                         Item::Panel(Panel {
                             id: w("options"),
                             horizontal: true,
-                            fill_fields: true,
                             items: vec![
                                 Item::Check {
                                     id: w("reverse"),
@@ -135,7 +136,8 @@ fn window(state: &State, id: u64, p: &PreviewSettings) -> Window {
                 row(
                     w("top"),
                     vec![
-                        icons::tool(w("sun"), icons::glyph::SUN, t(CTX, "Brightness")),
+                        // A plain icon like the C++ QLabel (labels cannot use the icon font).
+                        label("", "☀"),
                         grow(vec![Item::Slider(Slider {
                             id: w("brightness"),
                             value: brightness.into(),
@@ -151,6 +153,8 @@ fn window(state: &State, id: u64, p: &PreviewSettings) -> Window {
                     height: 256,
                     stretch: true,
                     scale: p.scale,
+                    // The C++ preview stretches over the whole area.
+                    fill: true,
                     ..Canvas::default()
                 }),
             ],

@@ -28,11 +28,7 @@ pub fn page(state: &State, id: u64) -> Option<Page> {
 
 fn header(id: u64, inst: &Instance, running: bool) -> Vec<Item> {
     // EffectTabHeader: start/stop switch, name, rename, close.
-    let (glyph, state) = if running {
-        (icons::glyph::TOGGLE_ON, "Started")
-    } else {
-        (icons::glyph::TOGGLE_OFF, "Stopped")
-    };
+    let (glyph, state) = running_indicator(running);
     vec![
         icons::tool(ids::page(id, "startstop"), glyph, state),
         grow(vec![label(ids::page(id, "title"), display_name(inst))]),
@@ -47,6 +43,17 @@ fn header(id: u64, inst: &Instance, running: bool) -> Vec<Item> {
             t(HEADER, "Remove effect"),
         ),
     ]
+}
+
+/// Glyph and tooltip of the start/stop button (`ToogleRunningIndicator`). The C++ draws the
+/// font's `toggle_off` glyph (knob right) while running and `toggle_on` (knob left) while
+/// stopped; the names in the font are the other way round.
+fn running_indicator(running: bool) -> (char, &'static str) {
+    if running {
+        (icons::glyph::TOGGLE_OFF, "Started")
+    } else {
+        (icons::glyph::TOGGLE_ON, "Stopped")
+    }
 }
 
 /// The tab name: the custom name, or the translated effect name.
@@ -455,5 +462,16 @@ fn on_custom(state: &State, id: u64, local: &str, event: &Event) {
         state
             .host
             .update_ui(&Update::items(ids::page(id, "custom"), items));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_running_indicator_uses_the_cpp_glyphs() {
+        assert_eq!(running_indicator(true), ('\u{E0F0}', "Started"));
+        assert_eq!(running_indicator(false), ('\u{E0F1}', "Stopped"));
     }
 }
