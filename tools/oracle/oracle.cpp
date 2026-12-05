@@ -19,8 +19,42 @@
 
 using json = nlohmann::json;
 
+void oracle_set_audio(const float* window);
+
 namespace
 {
+
+// The capture window of frame `frame` for a case's "audio" spec, generated exactly like
+// crates/effects-core/tests/oracle.rs does: noise from an LCG, a square wave or an impulse,
+// each value doubled into a pair as the WASAPI capture thread stores it.
+void makeAudio(const json& spec, int frame, uint32_t& state)
+{
+    const std::string kind   = spec.value("input", std::string("noise"));
+    const float       scale  = spec.value("scale", 0.1f);
+    const int         period = spec.value("period", 8);
+    float             window[512];
+    for(int k = 0; k < 256; k++)
+    {
+        float v = 0.0f;
+        if(kind == "noise")
+        {
+            state = state * 1664525u + 1013904223u;
+            v     = (float)((state >> 8) & 0xFFFF) / 65536.0f - 0.5f;
+        }
+        else if(kind == "square")
+        {
+            v = (((k + frame) / period) % 2) ? 1.0f : -1.0f;
+        }
+        else if(kind == "impulse")
+        {
+            v = (k == (frame * 7) % 256) ? 1.0f : 0.0f;
+        }
+        v *= scale;
+        window[2 * k]     = v;
+        window[2 * k + 1] = v;
+    }
+    oracle_set_audio(window);
+}
 
 #ifdef _WIN32
 // Prints where a crash happened (module and offset; look the offset up in oracle.map).
@@ -123,8 +157,14 @@ json runCase(json c, const json& default_zones)
     const std::vector<int> capture = c["capture"].get<std::vector<int>>();
     const int              frames  = c["frames"];
     json                   out     = {{"name", c["name"]}, {"frames", json::object()}};
+    const bool audio = c.contains("audio");
+    uint32_t   audio_state = audio ? c["audio"].value("seed", 1u) : 1u;
     for(int f = 1; f <= frames; f++)
     {
+        if(audio)
+        {
+            makeAudio(c["audio"], f, audio_state);
+        }
         effect->StepEffect(zones);
         if(std::find(capture.begin(), capture.end(), f) == capture.end())
         {

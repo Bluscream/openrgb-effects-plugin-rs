@@ -74,6 +74,20 @@
     {"name": "mask-rect", "class": "Mask", "colors": [16711680, 65535], "custom": {"x": 0.25, "y": 0.3, "w": 0.5, "h": 0.4, "invert_colors": true}, "frames": 1, "capture": [1]},
     {"name": "mask-left-only", "class": "Mask", "colors": [255, 16777215], "custom": {"x": 0.4, "w": 1.0, "h": 1.0}, "frames": 1, "capture": [1]},
     {"name": "bouncing-ball", "class": "BouncingBall", "zones": [{"type": "linear", "leds": 26}, {"type": "linear", "leds": 7, "reverse": true}, {"type": "single", "leds": 3}], "frames": 300, "capture": [1, 2, 30, 61, 120, 200, 300]},
-    {"name": "bouncing-ball-custom", "class": "BouncingBall", "fps": 30, "brightness": 70, "zones": [{"type": "linear", "leds": 40}, {"type": "linear", "leds": 12}], "custom": {"radius": 3, "gravity": 20, "spectrumVelocity": 77, "dropHeightPercent": 60, "horizontalVelocity": 5}, "frames": 200, "capture": [1, 50, 100, 150, 200]}
+    {"name": "bouncing-ball-custom", "class": "BouncingBall", "fps": 30, "brightness": 70, "zones": [{"type": "linear", "leds": 40}, {"type": "linear", "leds": 12}], "custom": {"radius": 3, "gravity": 20, "spectrumVelocity": 77, "dropHeightPercent": 60, "horizontalVelocity": 5}, "frames": 200, "capture": [1, 50, 100, 150, 200]},
+    {"name": "audio-vu-meter", "class": "AudioVUMeter", "audio": {"input": "noise", "scale": 0.3, "seed": 3}, "frames": 30, "capture": [1, 2, 10, 30]},
+    {"name": "audio-vu-meter-square", "class": "AudioVUMeter", "speed": 20, "audio": {"input": "square", "period": 5, "scale": 0.02}, "custom": {"invert_hue": true, "color_spread": 80, "saturation": 200, "color_offset": 30}, "frames": 40, "capture": [1, 20, 40]},
+    {"name": "audio-star", "class": "AudioStar", "audio": {"input": "noise", "scale": 0.4, "seed": 5}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "audio-star-edge", "class": "AudioStar", "speed": 80, "audio": {"input": "noise", "scale": 0.2, "seed": 6}, "custom": {"edge_beat": true, "edge_beat_hue": 120, "edge_beat_saturation": 200, "edge_beat_sensivity": 70}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "audio-sine", "class": "AudioSine", "audio": {"input": "noise", "scale": 0.3, "seed": 7}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "audio-sine-static", "class": "AudioSine", "speed": 70, "audio": {"input": "square", "period": 3, "scale": 0.05}, "custom": {"color_mode": 1, "wave_color": 65280, "background": 255, "oscillation": 30, "repeat": 5, "glow": 20, "thickness": 30}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "audio-party", "class": "AudioParty", "audio": {"input": "noise", "scale": 0.3, "seed": 8}, "custom": {"effect_threshold": 99.0, "divisions": 5}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "audio-sync", "class": "AudioSync", "audio": {"input": "noise", "scale": 0.3, "seed": 9}, "custom": {"hue_shift": 1, "bypass_min": 1, "bypass_max": 255}, "frames": 40, "capture": [10, 20, 40], "compare_from": 10},
+    {"name": "audio-sync-radial", "class": "AudioSync", "audio": {"input": "impulse", "scale": 0.5}, "custom": {"roll_mode": 2, "saturation_mode": 1, "hue_shift": 90, "fade_step": 20, "bypass_min": 16, "bypass_max": 200}, "frames": 40, "capture": [10, 20, 40], "compare_from": 10},
+    {"name": "audio-sync-wave-silent", "class": "AudioSync", "audio": {"input": "noise", "scale": 0.0}, "custom": {"roll_mode": 3, "silent_color": true, "silent_color_value": 16711935}, "frames": 30, "capture": [15, 30], "compare_from": 10},
+    {"name": "audio-sync-vertical-bw", "class": "AudioSync", "audio": {"input": "noise", "scale": 0.3, "seed": 10}, "custom": {"roll_mode": 4, "saturation_mode": 2}, "frames": 20, "capture": [20]},
+    {"name": "audio-bubbles-center", "class": "AudioBubbles", "audio": {"input": "noise", "scale": 0.3, "seed": 11}, "custom": {"spawnMode": 3, "speed_mult": 40, "max_bubbles": 4}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "audio-visualizer", "class": "AudioVisualizer", "audio": {"input": "noise", "scale": 0.3, "seed": 12}, "frames": 30, "capture": [1, 15, 30]},
+    {"name": "swirl-circles-audio", "class": "SwirlCirclesAudio", "colors": [255, 65280], "audio": {"input": "noise", "scale": 0.2, "seed": 13}, "custom": {"radius": 2}, "frames": 30, "capture": [1, 15, 30]}
   ]
 }

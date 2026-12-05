@@ -21,7 +21,9 @@ EFFECTS =                                                                       
     DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack                  \
     Wavy SwirlCircles CrossingBeams RotatingBeam Clock                                          \
     Sunrise SmoothBlink CustomBlink CustomGradientWave FractalMotion Hypnotoad NoiseMap         \
-    Mask BouncingBall
+    Mask BouncingBall                                                                           \
+    AudioVUMeter AudioStar AudioSine AudioParty AudioSync AudioBubbles AudioVisualizer          \
+    SwirlCirclesAudio
 
 INCLUDEPATH +=                                                                                  \
     $$ROOT                                                                                      \
@@ -31,10 +33,19 @@ INCLUDEPATH +=                                                                  
     $$ROOT/OpenRGB/RGBController                                                                \
     $$ROOT/OpenRGB/dependencies/json                                                            \
     $$ROOT/Dependencies/SimplexNoise/src                                                        \
+    $$ROOT/Audio                                                                                \
+    $$ROOT/NowPlaying                                                                           \
+    $$ROOT/Dependencies/chuck_fft                                                               \
+    $$ROOT/Dependencies/ctkrangeslider                                                          \
 
 SOURCES +=                                                                                      \
     oracle.cpp                                                                                  \
     oracle_stubs.cpp                                                                            \
+    oracle_audio_stubs.cpp                                                                      \
+    $$ROOT/Audio/AudioSignalProcessor.cpp                                                       \
+    $$ROOT/Audio/AudioSettingsStruct.cpp                                                        \
+    $$ROOT/Dependencies/chuck_fft/chuck_fft.c                                                   \
+    $$ROOT/Dependencies/ctkrangeslider/ctkrangeslider.cpp                                       \
     $$ROOT/ColorUtils.cpp                                                                       \
     $$ROOT/ControllerZone.cpp                                                                   \
     $$ROOT/EffectListManager.cpp                                                                \
@@ -52,6 +63,9 @@ HEADERS +=                                                                      
     $$ROOT/ColorPicker.h                                                                        \
     $$ROOT/ColorsPicker.h                                                                       \
     $$ROOT/QTooltipedSlider.h                                                                   \
+    $$ROOT/Audio/AudioSettings.h                                                                \
+    $$ROOT/NowPlaying/NowPlayingService.h                                                       \
+    $$ROOT/Dependencies/ctkrangeslider/ctkrangeslider.h                                         \
 
 FORMS +=                                                                                        \
     $$ROOT/ColorPicker.ui                                                                       \

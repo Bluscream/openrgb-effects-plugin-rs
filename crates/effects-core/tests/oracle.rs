@@ -10,9 +10,55 @@
 
 use openrgb_effects_core::BaseField;
 use openrgb_effects_core::color::Color;
+use openrgb_effects_core::services::AudioService;
 use openrgb_effects_core::testing::Harness;
 use openrgb_effects_core::zone::{ZoneShape, ZoneType};
 use serde_json::Value;
+use std::sync::Arc;
+
+/// The capture the audio effects read: the window `tools/oracle` generated for the frame.
+struct FakeAudio(std::sync::Mutex<[f32; 512]>);
+
+impl Default for FakeAudio {
+    fn default() -> Self {
+        Self(std::sync::Mutex::new([0.0; 512]))
+    }
+}
+
+impl AudioService for FakeAudio {
+    fn devices(&self) -> Vec<String> {
+        Vec::new()
+    }
+    fn register(&self, _device: i32, _client: u64) {}
+    fn unregister(&self, _device: i32, _client: u64) {}
+    fn capture(&self, _device: i32, out: &mut [f32; 512]) {
+        *out = *self.0.lock().unwrap();
+    }
+}
+
+/// `makeAudio` of `tools/oracle/oracle.cpp`.
+#[allow(clippy::cast_precision_loss)] // as the C++ generator
+fn make_audio(spec: &Value, frame: usize, state: &mut u32) -> [f32; 512] {
+    let kind = spec["input"].as_str().unwrap_or("noise");
+    let scale = spec["scale"].as_f64().unwrap_or(0.1) as f32;
+    let period = spec["period"].as_u64().unwrap_or(8) as usize;
+    let mut w = [0.0f32; 512];
+    for k in 0..256 {
+        let v = match kind {
+            "noise" => {
+                *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                ((*state >> 8) & 0xFFFF) as f32 / 65536.0 - 0.5
+            }
+            "square" if ((k + frame) / period) % 2 == 1 => 1.0,
+            "square" => -1.0,
+            "impulse" if k == (frame * 7) % 256 => 1.0,
+            _ => 0.0,
+        } * scale;
+        w[2 * k] = v;
+        w[2 * k + 1] = v;
+    }
+    w
+}
 
 fn fixture(name: &str) -> Value {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -104,16 +150,25 @@ fn rust_effects_match_the_cpp_effects() {
         let zones = case.get("zones").unwrap_or(&default_zones);
         let (shapes, reverse): (Vec<_>, Vec<_>) =
             zones.as_array().unwrap().iter().map(shape).unzip();
+        let audio = Arc::new(FakeAudio::default());
         let mut h = Harness::new(case["class"].as_str().unwrap(), shapes);
+        h.services.audio = Some(audio.clone());
         h.reverse = reverse;
         apply_case(&mut h, case);
         h.zones_changed();
+        let audio_spec = case.get("audio");
+        let mut audio_state = audio_spec
+            .and_then(|a| a["seed"].as_u64())
+            .map_or(1, |s| s as u32);
         let compare_from = case
             .get("compare_from")
             .and_then(Value::as_u64)
             .unwrap_or(1);
         let frames = case["frames"].as_u64().unwrap();
         for frame in 1..=frames {
+            if let Some(spec) = audio_spec {
+                *audio.0.lock().unwrap() = make_audio(spec, frame as usize, &mut audio_state);
+            }
             h.frame();
             let Some(expected) = result["frames"].get(frame.to_string()) else {
                 continue;
