@@ -1,0 +1,73 @@
+# openrgb-effects-plugin-rs
+
+The [OpenRGB Effects Plugin](https://gitlab.com/OpenRGBDevelopers/OpenRGBEffectsPlugin) rebuilt in
+Rust on [openrgb-plugin-rs](https://github.com/Bluscream/openrgb-plugin-rs): every effect, the
+effect tabs, per-device and per-zone selection, patterns, profiles, audio capture, now playing,
+screen capture and shaders. It is a drop-in replacement: it registers under the same plugin name, so
+profiles, patterns and `EffectSettings.json` written by the C++ plugin load unchanged.
+
+![The Effects tab with Audio Sync running](docs/screenshot.png)
+
+## Status
+
+The reference is the C++ plugin fork `media-and-marquee`. [docs/PARITY.md](docs/PARITY.md) lists
+every feature; an item is ticked only once it is implemented and tested, and says how it was
+tested:
+
+- **`[c++]`** — the deterministic effects run in an oracle (`tools/oracle`) built from the original
+  C++ sources; the Rust ports must produce the same LED colours bit for bit. The audio signal
+  processor has its own oracle (`tools/oracle-audio`) comparing the spectra float for float.
+- **`[unit]`** — deterministic unit tests (maths, JSON round trips, parsing).
+- **`[live]`** — exercised in a separate OpenRGB instance with the built DLL.
+
+[STATUS.md](STATUS.md) is the working checkpoint (what is done, what is next).
+
+## Install
+
+1. Download `openrgb_effects.dll` from the [releases](https://github.com/Bluscream/openrgb-effects-plugin-rs/releases).
+2. Close OpenRGB, remove the C++ `OpenRGBEffectsPlugin.dll` from the plugins folder
+   (`%APPDATA%\OpenRGB\plugins`), copy `openrgb_effects.dll` there and start OpenRGB.
+
+Both plugins use the same name, so only one of them should be installed at a time.
+
+## Build
+
+Requirements: Rust (MSVC toolchain on Windows), Qt 6.8 (the version OpenRGB is built with) and
+`QMAKE` pointing at its `qmake`.
+
+```sh
+QMAKE=/path/to/Qt/6.8.3/msvc2022_64/bin/qmake cargo build --release
+# target/release/openrgb_effects.dll (Windows) or libopenrgb_effects.so (Linux)
+```
+
+Gate: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`
+(pedantic) and `cargo test --workspace`.
+
+To rerun the oracles, see `tools/oracle/build.cmd` and `tools/oracle-audio/build.cmd` (they need
+the C++ plugin sources).
+
+## Layout
+
+| Path | What |
+| --- | --- |
+| `crates/effects-core` | every effect, colour maths, the engine (threads, zone assignment), settings JSON, audio analysis, i18n — no OpenRGB or Qt |
+| `crates/shader-render` | GLSL (Shadertoy-style) rendering for the Shaders effect over wgpu/naga |
+| `src/` | the OpenRGB side: tab UI, device list, profiles, SDK packets, audio (cpal), now playing (GSMTC), screen capture (xcap) |
+| `tools/oracle*` | C++ comparison harnesses |
+| `tools/live` | live-test helpers (SDK client, UI Automation) |
+
+## Differences from the C++ plugin
+
+Behaviour is kept identical where it is observable, including the C++ quirks (documented in the
+code where they are reproduced). Known differences:
+
+- Random effects use their own random generator, so random sequences differ from MSVC's `rand()`.
+- Audio capture always uses float samples (the Windows code path); on Linux the C++ used OpenAL
+  8-bit capture.
+- The rectangle selection of Ambient is a window with a screenshot to drag on, not a transparent
+  overlay over the screen.
+- Now playing reads GSMTC on Windows; MPRIS on Linux is not implemented yet.
+
+## License
+
+GPL-2.0-or-later, like the C++ plugin it is derived from.

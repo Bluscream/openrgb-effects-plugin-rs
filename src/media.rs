@@ -146,7 +146,7 @@ mod backend {
     const ASYNC_SLICE_MS: u64 = 5;
     const MAX_ART_BYTES: u64 = 8 * 1024 * 1024;
 
-    /// Bounded wait for a WinRT operation (cancelled after 3 s).
+    /// Bounded wait for a `WinRT` operation (cancelled after three seconds).
     fn wait<T: RuntimeType + 'static>(op: &IAsyncOperation<T>) -> Option<T> {
         let mut waited = 0;
         let mut status = AsyncStatus::Started;

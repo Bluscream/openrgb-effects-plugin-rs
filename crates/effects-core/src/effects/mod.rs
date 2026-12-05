@@ -45,6 +45,7 @@ mod random_spin;
 mod rotating_beam;
 mod rotating_rainbow;
 mod sequence;
+mod shaders;
 mod simplex;
 mod smooth_blink;
 mod sparkle_fade;
@@ -65,6 +66,7 @@ pub use common::{
     color_json, colors_item, colors_json, event_color, event_colors, json_color, json_colors,
     paint_columns,
 };
+pub use shaders::embedded::EMBEDDED as EMBEDDED_SHADERS;
 
 use crate::registry::Registration;
 
@@ -107,6 +109,7 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(random_spin::RandomSpin),
     entry!(rotating_rainbow::RotatingRainbow),
     entry!(sequence::Sequence),
+    entry!(shaders::Shaders),
     entry!(spectrum_cycling::SpectrumCycling),
     entry!(spiral::Spiral),
     entry!(stack::Stack),

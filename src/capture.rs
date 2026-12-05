@@ -47,6 +47,27 @@ fn device_name(device: &cpal::Device) -> String {
     device.to_string()
 }
 
+/// Render endpoints recorded through loopback (Windows only, like the C++).
+fn loopbacks(host: &cpal::Host) -> Vec<cpal::Device> {
+    if !cfg!(windows) {
+        return Vec::new();
+    }
+    host.output_devices()
+        .map(Iterator::collect)
+        .unwrap_or_default()
+}
+
+/// Capture endpoints. cpal lists WASAPI render endpoints as inputs too (loopback); those are
+/// already in [`loopbacks`], so on Windows only devices without output count.
+fn captures(host: &cpal::Host) -> Vec<cpal::Device> {
+    host.input_devices()
+        .map(|d| {
+            d.filter(|d| !cfg!(windows) || !d.supports_output())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 impl CpalAudio {
     /// Lists the devices once (`InitAudioDeviceList`).
     #[must_use]
@@ -54,19 +75,13 @@ impl CpalAudio {
         let host = cpal::default_host();
         let mut names = Vec::new();
         let mut sources = Vec::new();
-        if cfg!(windows)
-            && let Ok(outputs) = host.output_devices()
-        {
-            for (i, d) in outputs.enumerate() {
-                names.push(format!("{} (Loopback)", device_name(&d)));
-                sources.push(Source::Loopback(i));
-            }
+        for (i, d) in loopbacks(&host).iter().enumerate() {
+            names.push(format!("{} (Loopback)", device_name(d)));
+            sources.push(Source::Loopback(i));
         }
-        if let Ok(inputs) = host.input_devices() {
-            for (i, d) in inputs.enumerate() {
-                names.push(device_name(&d));
-                sources.push(Source::Input(i));
-            }
+        for (i, d) in captures(&host).iter().enumerate() {
+            names.push(device_name(d));
+            sources.push(Source::Input(i));
         }
         Self {
             names,
@@ -99,8 +114,8 @@ impl Drop for CpalAudio {
 fn run(source: Source, window: &Arc<Mutex<[f32; 512]>>, stop: &AtomicBool) {
     let host = cpal::default_host();
     let device = match source {
-        Source::Loopback(i) => host.output_devices().ok().and_then(|mut d| d.nth(i)),
-        Source::Input(i) => host.input_devices().ok().and_then(|mut d| d.nth(i)),
+        Source::Loopback(i) => loopbacks(&host).into_iter().nth(i),
+        Source::Input(i) => captures(&host).into_iter().nth(i),
     };
     let Some(device) = device else { return };
     let config = match source {

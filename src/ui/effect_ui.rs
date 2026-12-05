@@ -6,6 +6,7 @@ use effects_core::{Ids, Services, UiCtx};
 use openrgb_plugin::Host;
 use openrgb_plugin::ui::{FileDialog, Image, Update, Window};
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError};
 
 /// The context an effect's `on_ui` runs with.
 pub struct EffectUi {
@@ -13,6 +14,7 @@ pub struct EffectUi {
     ids: Ids,
     settings_dir: Option<PathBuf>,
     services: Services,
+    windows: Arc<Mutex<Vec<String>>>,
     updates: Vec<Update>,
     rebuild: bool,
 }
@@ -25,6 +27,7 @@ impl EffectUi {
             ids,
             settings_dir: state.files.as_ref().map(|f| f.root().to_path_buf()),
             services: state.engine.services().clone(),
+            windows: Arc::clone(&state.effect_windows),
             updates: Vec::new(),
             rebuild: false,
         }
@@ -58,10 +61,20 @@ impl UiCtx for EffectUi {
     }
 
     fn open_window(&mut self, window: Window) {
+        {
+            let mut list = self.windows.lock().unwrap_or_else(PoisonError::into_inner);
+            if !list.contains(&window.id) {
+                list.push(window.id.clone());
+            }
+        }
         self.host.open_window(&window);
     }
 
     fn close_window(&mut self, id: &str) {
+        self.windows
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|w| w != id);
         self.host.close_window(id);
     }
 

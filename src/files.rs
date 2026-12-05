@@ -1,5 +1,6 @@
 //! The plugin's files under `<OpenRGB config>/plugins/settings` (`OpenRGBEffectSettings`):
-//! global settings, patterns, shaders and the legacy profiles folder.
+//! global settings, patterns and the legacy profiles folder (the Shaders effect manages
+//! `effect-shaders` itself, see `effects_core`'s shaders module).
 
 use effects_core::json::dump4;
 use effects_core::settings::GlobalSettings;
@@ -31,16 +32,6 @@ impl Files {
     #[must_use]
     pub fn patterns_dir(&self) -> PathBuf {
         self.root.join("effect-patterns")
-    }
-
-    /// `effect-shaders`.
-    #[must_use]
-    #[expect(
-        dead_code,
-        reason = "used by the Shaders effect, ported in a later batch"
-    )]
-    pub fn shaders_dir(&self) -> PathBuf {
-        self.root.join("effect-shaders")
     }
 
     /// `effect-profiles` (migrated to OpenRGB profiles on load).
@@ -102,39 +93,6 @@ impl Files {
         let dir = self.patterns_dir().join(class_name);
         std::fs::create_dir_all(&dir)?;
         std::fs::write(dir.join(name), dump4(pattern))
-    }
-
-    /// Shader files with full paths, sorted (`ListShaders`).
-    #[must_use]
-    #[expect(
-        dead_code,
-        reason = "used by the Shaders effect, ported in a later batch"
-    )]
-    pub fn shaders(&self) -> Vec<PathBuf> {
-        let dir = self.shaders_dir();
-        list_files(&dir).into_iter().map(|f| dir.join(f)).collect()
-    }
-
-    /// Writes a shader file.
-    ///
-    /// # Errors
-    /// When the name is not a plain file name or the file cannot be written.
-    #[expect(
-        dead_code,
-        reason = "used by the Shaders effect, ported in a later batch"
-    )]
-    pub fn save_shader(&self, name: &str, source: &str) -> std::io::Result<PathBuf> {
-        let name = safe_name(name).ok_or_else(|| {
-            std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "shader names cannot contain folders",
-            )
-        })?;
-        let dir = self.shaders_dir();
-        std::fs::create_dir_all(&dir)?;
-        let path = dir.join(name);
-        std::fs::write(&path, source)?;
-        Ok(path)
     }
 }
 

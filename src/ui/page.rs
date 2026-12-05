@@ -96,6 +96,8 @@ fn items(id: u64, inst: &Instance, info_open: bool) -> Vec<Item> {
         items.push(Item::Panel(Panel {
             id: ids::page(id, "custom"),
             title: " ".into(),
+            // Label/field rows, like the C++ effects' grid layouts.
+            form: true,
             stretch: info.expand_custom_settings,
             items: inst.effect.ui(&scope),
             ..Panel::default()

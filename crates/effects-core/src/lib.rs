@@ -16,6 +16,7 @@ pub mod qt_gradient;
 pub mod registry;
 pub mod services;
 pub mod settings;
+pub mod shader;
 pub mod testing;
 pub mod zone;
 

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = [".", "crates/effects-core"]
+members = [".", "crates/effects-core", "crates/shader-render"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,7 +14,8 @@ openrgb-plugin = { git = "https://github.com/Bluscream/openrgb-plugin-rs" }
 openrgb-plugin-core = { git = "https://github.com/Bluscream/openrgb-plugin-rs" }
 openrgb-plugin-build = { git = "https://github.com/Bluscream/openrgb-plugin-rs" }
 effects-core = { path = "crates/effects-core", package = "openrgb-effects-core" }
-serde = { version = "1", features = ["derive"] }
+effects-shaders = { path = "crates/shader-render", package = "openrgb-effects-shaders" }
+serde ={ version = "1", features = ["derive"] }
 serde_json = "1"
 fastrand = "2"
 thiserror = "2"
@@ -47,6 +48,7 @@ doctest = false
 [dependencies]
 openrgb-plugin.workspace = true
 effects-core.workspace = true
+effects-shaders.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 fastrand.workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "openrgb-effects-shaders"
+description = "GPU renderer of the Shaders effect: Shadertoy-style GLSL passes through naga and wgpu"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "effects_shaders"
+
+[dependencies]
+effects-core.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp"] }
+naga = { version = "31.0.1", features = ["glsl-in"] }
+pollster = "1.0.3"
+wgpu = { version = "31.0.1", features = ["naga-ir"] }
+
+[lints]
+workspace = true

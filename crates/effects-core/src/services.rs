@@ -99,6 +99,24 @@ pub trait ScreenService: Send + Sync {
 }
 
 static SCREEN_NAMES: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::new());
+static SETTINGS_DIR: std::sync::RwLock<Option<std::path::PathBuf>> = std::sync::RwLock::new(None);
+
+/// Sets the plugin's settings folder (`<OpenRGB config>/plugins/settings`), which effects
+/// read at construction like the C++ `OpenRGBEffectSettings` statics.
+pub fn set_settings_dir(dir: Option<std::path::PathBuf>) {
+    *SETTINGS_DIR
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = dir;
+}
+
+/// The plugin's settings folder, when known.
+#[must_use]
+pub fn settings_dir() -> Option<std::path::PathBuf> {
+    SETTINGS_DIR
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
 static CAPTURE_FPS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(60);
 
 /// Sets the global capture frame rate new Ambient effects start with (`fpscapture`).
@@ -139,6 +157,8 @@ pub struct Services {
     pub media: Option<Arc<dyn MediaService>>,
     /// Screen capture, when available
     pub screen: Option<Arc<dyn ScreenService>>,
+    /// GLSL shader rendering, when available
+    pub shaders: Option<Arc<dyn crate::shader::ShaderService>>,
 }
 
 impl std::fmt::Debug for Services {
@@ -156,6 +176,7 @@ impl Services {
             audio: None,
             media: None,
             screen: None,
+            shaders: None,
         }
     }
 

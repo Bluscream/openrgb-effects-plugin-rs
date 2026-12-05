@@ -87,6 +87,8 @@ pub struct State {
     pub zone_keys: Vec<ZoneKey>,
     /// Device list grouping
     pub devices: Vec<DeviceGroup>,
+    /// Windows effects opened (audio settings, selections, editors), closed with the effect
+    pub effect_windows: Arc<std::sync::Mutex<Vec<String>>>,
 }
 
 impl State {
@@ -103,7 +105,9 @@ impl State {
             audio: Some(Arc::new(crate::capture::CpalAudio::new())),
             media: Some(Arc::new(crate::media::MediaPoller::start(on_track_changed))),
             screen: Some(Arc::new(crate::screen::XcapScreens)),
+            shaders: Some(Arc::new(effects_shaders::GpuShaders)),
         };
+        effects_core::services::set_settings_dir(files.as_ref().map(|f| f.root().to_path_buf()));
         effects_core::services::set_screen_names(crate::screen::names());
         effects_core::services::set_capture_fps(settings.fpscapture);
         effects_core::audio::client::set_defaults(&settings.audio_settings);
@@ -122,6 +126,7 @@ impl State {
             preview_brightness,
             zone_keys: Vec::new(),
             devices: Vec::new(),
+            effect_windows: Arc::default(),
         };
         state.apply_language();
         state.refresh_controllers();
@@ -183,6 +188,26 @@ impl State {
             .filter(|z| z.has_direct)
             .map(|z| z.key)
             .collect()
+    }
+
+    /// Closes the preview and every window effect `id` opened (the C++ dialogs are owned by
+    /// the effect widget and go with it).
+    pub fn close_effect_windows(&mut self, id: u64) {
+        self.previews.remove(&id);
+        self.host.close_window(&crate::ui::ids::preview_window(id));
+        let prefix = crate::ui::ids::custom_prefix(id);
+        let owned: Vec<String> = {
+            let mut list = self
+                .effect_windows
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let (mine, rest) = list.drain(..).partition(|w| w.starts_with(&prefix));
+            *list = rest;
+            mine
+        };
+        for w in owned {
+            self.host.close_window(&w);
+        }
     }
 
     /// Saves `EffectSettings.json`, logging failures.

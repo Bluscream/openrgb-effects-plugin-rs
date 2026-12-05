@@ -188,8 +188,7 @@ fn close(state: &mut State, effect: u64) {
     let order = state.engine.ids();
     let pos = order.iter().position(|i| *i == effect).unwrap_or(0);
     state.engine.remove(effect);
-    state.previews.remove(&effect);
-    state.host.close_window(&ids::preview_window(effect));
+    state.close_effect_windows(effect);
     if state.current == Some(effect) {
         // QTabWidget shows the neighbour after removing the current tab.
         let rest = state.engine.ids();

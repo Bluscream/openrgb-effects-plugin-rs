@@ -28,10 +28,10 @@ pub fn load(state: &mut State, data: &Value) {
 
 /// Stops and removes every effect (`AboutToLoadProfile`).
 pub fn clear(state: &mut State) {
-    state.engine.clear();
-    for id in std::mem::take(&mut state.previews).into_keys() {
-        state.host.close_window(&crate::ui::ids::preview_window(id));
+    for id in state.engine.ids() {
+        state.close_effect_windows(id);
     }
+    state.engine.clear();
     state.current = None;
 }
 
