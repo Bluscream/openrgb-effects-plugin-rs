@@ -65,6 +65,11 @@ pub fn load<T: serde::de::DeserializeOwned>(settings: &Value, key: &str, target:
     }
 }
 
+/// Reads an integer `key` clamped into a slider range, as `slider->setValue(settings[key])`.
+pub fn get_clamped<T: TryFrom<i64>>(settings: &Value, key: &str, min: i64, max: i64) -> Option<T> {
+    get::<i64>(settings, key).and_then(|v| T::try_from(v.clamp(min, max)).ok())
+}
+
 /// A slider item.
 #[must_use]
 pub fn slider(id: String, label: &str, value: i64, min: i64, max: i64) -> Item {
@@ -76,6 +81,29 @@ pub fn slider(id: String, label: &str, value: i64, min: i64, max: i64) -> Item {
         max,
         ..Slider::default()
     })
+}
+
+/// A checkbox item.
+#[must_use]
+pub fn check(id: String, label: &str, value: bool) -> Item {
+    Item::Check {
+        id,
+        label: label.to_owned(),
+        value,
+        tooltip: String::new(),
+    }
+}
+
+/// A slider value from a "changed" event, clamped into the slider's range like `setValue`.
+#[must_use]
+pub fn event_slider<T: TryFrom<i64>>(
+    event: &openrgb_plugin_core::ui::Event,
+    min: i64,
+    max: i64,
+) -> Option<T> {
+    event
+        .value_int()
+        .and_then(|v| T::try_from(v.clamp(min, max)).ok())
 }
 
 /// A colour button item.

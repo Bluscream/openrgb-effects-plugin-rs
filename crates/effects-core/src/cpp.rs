@@ -38,6 +38,13 @@ pub fn rand_mod(rng: &mut Rng, n: u32) -> u32 {
     if n == 0 { 0 } else { rng.u32(0..n) }
 }
 
+/// MSVC's `rand()`: 0..=`RAND_MAX` (32767). Used where the small range changes behaviour, e.g.
+/// `rand() % n` with `n` above 32768 never reaches the upper values.
+#[must_use]
+pub fn rand(rng: &mut Rng) -> u32 {
+    rng.u32(0..=0x7FFF)
+}
+
 /// `rand() % n` as `int`.
 #[must_use]
 #[allow(clippy::cast_possible_wrap)] // n fits in i32 in every caller

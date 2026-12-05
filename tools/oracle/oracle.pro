@@ -19,7 +19,8 @@ EFFECTS =                                                                       
     RainbowWave RotatingRainbow                                                                 \
     SpectrumCycling Swap Visor ZigZag Spiral Policing RandomMarquee RandomSpin CustomMarquee   \
     DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack                  \
-    Wavy SwirlCircles CrossingBeams RotatingBeam Clock
+    Wavy SwirlCircles CrossingBeams RotatingBeam Clock                                          \
+    Sunrise SmoothBlink CustomBlink CustomGradientWave
 
 INCLUDEPATH +=                                                                                  \
     $$ROOT                                                                                      \
@@ -62,3 +63,10 @@ for(effect, EFFECTS) {
 
 win32:DEFINES += _CRT_SECURE_NO_WARNINGS _WINSOCK_DEPRECATED_NO_WARNINGS NOMINMAX
 win32:QMAKE_CXXFLAGS += /utf-8 /bigobj
+win32:QMAKE_LFLAGS += /MAP
+# MSVC 18 at -O2 miscompiles Sunrise::GetColor (std::max over std::min temporaries loads the
+# float as a pointer and crashes). x64 SSE maths is the same at every optimisation level.
+win32 {
+    QMAKE_CXXFLAGS_RELEASE -= -O2
+    QMAKE_CXXFLAGS_RELEASE += -Od
+}

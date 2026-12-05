@@ -2,31 +2,41 @@
 
 mod common;
 
+mod bloom;
 mod breathing;
 mod breathing_circle;
+mod bubbles;
 mod clock;
 mod color_wheel;
 mod comet;
 mod crossing_beams;
+mod custom_blink;
+mod custom_gradient_wave;
 mod custom_marquee;
 mod double_rotating_rainbow;
 mod fill;
 mod gradient_wave;
+mod lightning;
 mod marquee;
+mod mosaic;
 mod motion_point;
 mod motion_points;
 mod moving_panes;
 mod policing;
 mod radial_rainbow;
+mod rain;
 mod rainbow_wave;
 mod random_marquee;
 mod random_spin;
 mod rotating_beam;
 mod rotating_rainbow;
 mod sequence;
+mod smooth_blink;
+mod sparkle_fade;
 mod spectrum_cycling;
 mod spiral;
 mod stack;
+mod sunrise;
 mod swap;
 mod swirl_circles;
 mod two_hsv;
@@ -82,4 +92,14 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(swirl_circles::SwirlCircles),
     entry!(rotating_beam::RotatingBeam),
     entry!(zigzag::ZigZag),
+    entry!(bloom::Bloom),
+    entry!(bubbles::Bubbles),
+    entry!(lightning::Lightning),
+    entry!(mosaic::Mosaic),
+    entry!(rain::Rain),
+    entry!(sunrise::Sunrise),
+    entry!(smooth_blink::SmoothBlink),
+    entry!(sparkle_fade::SparkleFade),
+    entry!(custom_blink::CustomBlink),
+    entry!(custom_gradient_wave::CustomGradientWave),
 ];

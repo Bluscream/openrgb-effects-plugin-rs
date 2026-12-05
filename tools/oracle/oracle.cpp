@@ -13,10 +13,34 @@
 #include "EffectListManager.h"
 #include "RGBController_Virtual.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 using json = nlohmann::json;
 
 namespace
 {
+
+#ifdef _WIN32
+// Prints where a crash happened (module and offset; look the offset up in oracle.map).
+LONG WINAPI reportCrash(EXCEPTION_POINTERS* info)
+{
+    if(info->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION)
+    {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    void*   address = info->ExceptionRecord->ExceptionAddress;
+    HMODULE module  = nullptr;
+    char    name[MAX_PATH] = "?";
+    GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       static_cast<LPCSTR>(address), &module);
+    GetModuleFileNameA(module, name, MAX_PATH);
+    std::cerr << "access violation in " << name << " at +0x" << std::hex
+              << (reinterpret_cast<char*>(address) - reinterpret_cast<char*>(module)) << std::dec << "\n";
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#endif
 
 zone makeZone(const json& spec, std::vector<unsigned int>& map_storage)
 {
@@ -126,6 +150,9 @@ json runCase(json c, const json& default_zones)
 
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+    AddVectoredExceptionHandler(1, reportCrash);
+#endif
     qputenv("QT_QPA_PLATFORM", "offscreen");
     QApplication app(argc, argv);
     if(argc < 2)

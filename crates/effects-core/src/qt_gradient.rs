@@ -39,21 +39,27 @@ impl Rgb16 {
         }
     }
 
-    /// `QRgba64::toArgb32` (`qt_div_257` rounding).
+    /// `QRgba64::toArgb32` (`div_257`: `y = x + 128; (y - (y >> 8)) >> 8`).
     #[allow(clippy::cast_possible_truncation)] // results are 8-bit by construction
     fn to_color(self) -> Color {
-        let down = |x: u32| ((x - (x >> 8) + 0x80) >> 8) as u8;
+        let down = |x: u32| {
+            let y = x + 0x80;
+            ((y - (y >> 8)) >> 8) as u8
+        };
         Color::new(down(self.r), down(self.g), down(self.b))
     }
 }
 
 /// `QGradient::setStops` (through `setColorAt`): sorted by position, a repeated position
-/// replaces the earlier colour.
+/// replaces the earlier colour, positions outside 0–1 are dropped (with a Qt warning).
 #[must_use]
 #[allow(clippy::float_cmp)] // Qt compares stop positions exactly
 pub fn sorted_stops(stops: &[Stop]) -> Vec<Stop> {
     let mut out: Vec<Stop> = Vec::new();
     for &(pos, color) in stops {
+        if pos > 1.0 || pos < 0.0 {
+            continue;
+        }
         let index = out.iter().take_while(|s| s.0 < pos).count();
         if out.get(index).is_some_and(|s| s.0 == pos) {
             out[index].1 = color;
@@ -74,9 +80,58 @@ fn q_round(t: f64) -> i32 {
     }
 }
 
-/// The 1024-entry colour table for sorted stops (at least three; this plugin never uses
-/// fewer).
+/// Qt's special case for two stops: fixed-point steps between the stops' table indices.
+#[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)] // 16.16 fixed point
+fn two_stop_table(first: Stop, second: Stop) -> Vec<Rgb16> {
+    let (start, end) = (Rgb16::from(first.1), Rgb16::from(second.1));
+    let first_index = q_round(first.0 * f64::from(TABLE_LAST));
+    let second_index = q_round(second.0 * f64::from(TABLE_LAST));
+    let size = TABLE_LAST + 1;
+    let mut table = Vec::with_capacity(TABLE_SIZE);
+    let mut index = 0;
+    while index <= first_index.min(size) {
+        table.push(start);
+        index += 1;
+    }
+    if index < second_index {
+        let reciprocal = 1.0 / f64::from(second_index - first_index);
+        let delta = |from: u32, to: u32| {
+            q_round((f64::from(to << 16) - f64::from(from << 16)) * reciprocal)
+        };
+        let deltas = [
+            delta(start.r, end.r),
+            delta(start.g, end.g),
+            delta(start.b, end.b),
+        ];
+        // 16.16 fixed point with rounding.
+        let mut acc = [start.r, start.g, start.b].map(|c| (c << 16) + (1 << 15));
+        while index < second_index.min(size) {
+            for (channel, d) in acc.iter_mut().zip(deltas) {
+                *channel = channel.wrapping_add_signed(d);
+            }
+            // qRgba64 takes quint16 channels.
+            let [red, green, blue] = acc.map(|c| (c >> 16) & 0xFFFF);
+            table.push(Rgb16 {
+                r: red,
+                g: green,
+                b: blue,
+            });
+            index += 1;
+        }
+    }
+    table.resize(TABLE_SIZE, end);
+    table.truncate(TABLE_SIZE);
+    table
+}
+
+/// The 1024-entry colour table for sorted stops (`QGradientCache::generateGradientColorTable`).
 fn color_table(stops: &[Stop]) -> Vec<Rgb16> {
+    match stops {
+        [] => return vec![Rgb16::from(Color::BLACK); TABLE_SIZE],
+        [only] => return vec![Rgb16::from(only.1); TABLE_SIZE],
+        [first, second] => return two_stop_table(*first, *second),
+        _ => {}
+    }
     let mut table = Vec::with_capacity(TABLE_SIZE);
     let Some((&(begin_pos, first), &(end_pos, last))) = stops.first().zip(stops.last()) else {
         return vec![Rgb16::from(Color::BLACK); TABLE_SIZE];

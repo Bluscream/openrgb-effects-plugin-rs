@@ -50,4 +50,4 @@ fn effects_match_the_cpp_registry() {
     );
 }
 
-const MIN_PORTED: usize = 30;
+const MIN_PORTED: usize = 40;
