@@ -69,7 +69,8 @@ impl Effect for Breathing {
                 };
             }
         }
-        self.current.value = u8_from_f64(f64::from(self.progress).sin().powi(3) * 255.0);
+        // pow(), not powi(): the C runtime's pow rounds like the C++.
+        self.current.value = u8_from_f64(f64::from(self.progress).sin().powf(3.0) * 255.0);
         let color = hsv2rgb(&self.current);
         for zone in zones {
             zone.set_all(color);

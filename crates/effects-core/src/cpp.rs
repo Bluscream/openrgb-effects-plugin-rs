@@ -10,6 +10,8 @@ pub mod pi {
     pub const PI5: f64 = 3.14159;
     /// `3.14` (Moving Panes)
     pub const PI2: f32 = 3.14;
+    /// `3.14159265359` (Spiral)
+    pub const PI11: f64 = 3.141_592_653_59;
 }
 
 /// `std::min(a, b)`: `(b < a) ? b : a` — returns `a` when either is NaN.

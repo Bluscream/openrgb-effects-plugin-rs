@@ -16,7 +16,9 @@ ROOT = $$ORGB_EFFECTS
 # Effects compiled into the oracle (their static registerers make them constructible by name).
 EFFECTS =                                                                                       \
     Breathing BreathingCircle Comet Fill GradientWave Marquee MotionPoint MovingPanes           \
-    RainbowWave RotatingRainbow
+    RainbowWave RotatingRainbow                                                                 \
+    SpectrumCycling Swap Visor ZigZag Spiral Policing RandomMarquee RandomSpin CustomMarquee   \
+    DoubleRotatingRainbow ColorWheel RadialRainbow Sequence MotionPoints Stack
 
 INCLUDEPATH +=                                                                                  \
     $$ROOT                                                                                      \

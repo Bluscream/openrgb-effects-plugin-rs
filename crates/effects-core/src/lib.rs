@@ -7,6 +7,7 @@ pub mod cpp;
 pub mod effect;
 pub mod effects;
 pub mod info;
+pub mod qt_gradient;
 pub mod registry;
 pub mod services;
 pub mod testing;

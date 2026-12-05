@@ -71,12 +71,12 @@ impl Comet {
                 cpp::trunc_i32(1000.0 * self.time + f64::from(distance / comet_size) * 360.0) % 360;
             self.tmp.hue = crate::color::hue_from_int(hue);
             self.tmp.saturation = u8_from_f64(value.powf(0.2) * 255.0);
-            self.tmp.value = u8_from_f64(value.powi(3) * 255.0);
+            self.tmp.value = u8_from_f64(value.powf(3.0) * 255.0);
         } else {
             let user = rgb2hsv(b.color(0));
             self.tmp.hue = user.hue;
             self.tmp.saturation = u8_from_f64(value.powf(0.2) * f64::from(user.saturation));
-            self.tmp.value = u8_from_f64(value.powi(3) * f64::from(user.value));
+            self.tmp.value = u8_from_f64(value.powf(3.0) * f64::from(user.value));
         }
         hsv2rgb(&self.tmp)
     }
