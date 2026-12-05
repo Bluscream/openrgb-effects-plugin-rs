@@ -1,0 +1,24 @@
+{
+  "comment": "Inputs for tools/oracle (C++) and tests/oracle.rs (Rust). 'compare_from' skips frames whose C++ output depends on uninitialised memory.",
+  "zones_default": [
+    {"type": "linear", "leds": 10},
+    {"type": "linear", "leds": 7, "reverse": true},
+    {"type": "matrix", "width": 6, "height": 4},
+    {"type": "single", "leds": 3}
+  ],
+  "cases": [
+    {"name": "breathing", "class": "Breathing", "speed": 100, "custom": {"colors": [255, 65280, 16711680, 8421504]}, "frames": 400, "capture": [1, 2, 50, 94, 189, 190, 250, 400]},
+    {"name": "breathing-circle", "class": "BreathingCircle", "speed": 37, "slider2": 3, "colors": [16744192], "frames": 200, "capture": [1, 5, 40, 77, 120, 200]},
+    {"name": "comet", "class": "Comet", "speed": 25, "slider2": 50, "colors": [3394815], "frames": 300, "capture": [1, 30, 61, 150, 240, 300]},
+    {"name": "comet-white", "class": "Comet", "speed": 50, "slider2": 20, "colors": [16777215], "frames": 120, "capture": [10, 60, 119]},
+    {"name": "fill", "class": "Fill", "speed": 50, "colors": [65280], "frames": 300, "capture": [1, 61, 100, 151, 240, 300]},
+    {"name": "gradient-wave", "class": "GradientWave", "speed": 10, "colors": [255, 16711680], "frames": 300, "capture": [1, 2, 33, 150, 299]},
+    {"name": "marquee", "class": "Marquee", "speed": 50, "slider2": 3, "colors": [65535], "frames": 120, "capture": [1, 13, 37, 120]},
+    {"name": "motion-point", "class": "MotionPoint", "speed": 25, "colors": [16777215], "custom": {"background": 128}, "frames": 300, "capture": [1, 20, 100, 200, 300]},
+    {"name": "moving-panes", "class": "MovingPanes", "speed": 50, "slider2": 4, "colors": [255, 16711680], "frames": 200, "capture": [1, 7, 90, 200]},
+    {"name": "moving-panes-3", "class": "MovingPanes", "speed": 13, "slider2": 3, "colors": [8421376, 32896], "frames": 60, "capture": [60]},
+    {"name": "rainbow-wave", "class": "RainbowWave", "speed": 40, "slider2": 10, "frames": 600, "capture": [1, 2, 100, 539, 540, 541, 600]},
+    {"name": "rotating-rainbow", "class": "RotatingRainbow", "speed": 20, "slider2": 30, "compare_from": 2, "frames": 200, "capture": [1, 2, 3, 100, 200]},
+    {"name": "brightness-temperature", "class": "RainbowWave", "speed": 40, "slider2": 10, "brightness": 63, "temperature": 40, "tint": -25, "frames": 30, "capture": [30]}
+  ]
+}

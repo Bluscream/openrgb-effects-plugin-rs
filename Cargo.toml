@@ -1,0 +1,61 @@
+[workspace]
+resolver = "3"
+members = [".", "crates/effects-core"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-2.0-or-later"
+repository = "https://github.com/Bluscream/openrgb-effects-plugin-rs"
+
+[workspace.dependencies]
+openrgb-plugin = { git = "https://github.com/Bluscream/openrgb-plugin-rs" }
+openrgb-plugin-core = { git = "https://github.com/Bluscream/openrgb-plugin-rs" }
+openrgb-plugin-build = { git = "https://github.com/Bluscream/openrgb-plugin-rs" }
+effects-core = { path = "crates/effects-core", package = "openrgb-effects-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+fastrand = "2"
+thiserror = "2"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+too_many_lines = "warn"
+unwrap_used = "warn"
+
+[workspace.lints.rust]
+# deny, not forbid: export_plugin! needs one scoped #[allow(unsafe_code)] for #[no_mangle].
+unsafe_code = "deny"
+
+[package]
+name = "openrgb-effects-plugin-rs"
+description = "OpenRGB Effects plugin, rewritten in Rust: 59 effects, audio, screen ambience, shaders and now-playing colours"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "openrgb_effects"
+crate-type = ["cdylib"]
+# Unit tests link the Qt shim: run them with Qt's bin directory on PATH (see README).
+doctest = false
+
+[dependencies]
+openrgb-plugin.workspace = true
+effects-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fastrand.workspace = true
+
+[build-dependencies]
+openrgb-plugin-build.workspace = true
+
+[lints]
+workspace = true
+
+[profile.release]
+lto = "thin"

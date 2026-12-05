@@ -1,0 +1,19 @@
+//! The effects of `openrgb-effects-plugin-rs`, independent of OpenRGB and Qt: colour maths,
+//! zones, every effect, their settings JSON (compatible with the C++ Effects plugin) and the
+//! engine that runs them.
+
+pub mod color;
+pub mod cpp;
+pub mod effect;
+pub mod effects;
+pub mod info;
+pub mod registry;
+pub mod services;
+pub mod testing;
+pub mod zone;
+
+pub use color::Color;
+pub use effect::{Effect, Ids, StepContext, UiCtx};
+pub use info::{Base, BaseField, Category, EffectInfo};
+pub use services::Services;
+pub use zone::{Adjust, Zone, ZoneShape, ZoneType};

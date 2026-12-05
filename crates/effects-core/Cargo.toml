@@ -1,0 +1,19 @@
+[package]
+name = "openrgb-effects-core"
+description = "The effects of openrgb-effects-plugin-rs without OpenRGB or Qt: maths, settings JSON, zones and the engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+openrgb-plugin-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+fastrand.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
