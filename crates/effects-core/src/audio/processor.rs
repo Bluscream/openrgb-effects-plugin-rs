@@ -281,7 +281,10 @@ mod tests {
         let peak = |s: &AudioSettings| {
             let mut p = AudioSignalProcessor::new();
             p.set_normalization(s);
-            p.process(60, s, &quiet);
+            // The automatic gain settles over tens of seconds.
+            for _ in 0..60 * 90 {
+                p.process(60, s, &quiet);
+            }
             (
                 p.data().fft.iter().copied().fold(0.0, f32::max),
                 p.auto_gain(),

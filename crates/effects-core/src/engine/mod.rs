@@ -8,7 +8,8 @@ mod state;
 pub mod zones;
 
 pub use instance::{
-    Instance, NewEffectDefaults, Source, new_effect_defaults, set_new_effect_defaults,
+    Instance, MAX_NAME_CHARS, NewEffectDefaults, Source, elide, new_effect_defaults, sanitize_name,
+    set_new_effect_defaults,
 };
 pub use runner::LedSink;
 pub use state::{Assignment, Assignments, Preview};

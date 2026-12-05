@@ -1,20 +1,44 @@
-//! "Automatic amplitude" (Rust-only addition): an automatic gain control that replaces the
+//! "Automatic amplitude" (Rust-only addition): a slow automatic gain control that replaces the
 //! fixed Amplitude while `auto_amplitude` is on.
 //!
 //! The level it follows is the spectrum peak of one capture window at gain 1, after the FFT
 //! window function and the normalisation curve but before the equaliser, decay and filter:
-//! the value that reaches the 1.0 limit in `AudioSignalProcessor`. A peak tracker follows it
-//! with an instant attack and a slow release (half-life [`RELEASE_HALF_LIFE_S`]); the gain puts
-//! the tracked peak at [`TARGET`], just under the limit. Below [`NOISE_FLOOR`] the gain is held
-//! (silence and hiss are not boosted), and it always stays within [`MIN_GAIN`]..=[`MAX_GAIN`].
-//! The gain is in Amplitude units, so the dialog can show it in the Amplitude box.
+//! the value that reaches the 1.0 limit in `AudioSignalProcessor`.
+//!
+//! Two slow stages, so the lights do not pump with the music:
+//! 1. A level envelope over a long window: it rises with time constant
+//!    [`LEVEL_RISE_S`] (single peaks barely move it) and decays with half-life
+//!    [`LEVEL_FALL_HALF_LIFE_S`].
+//! 2. The gain glides towards `TARGET / envelope`: upwards with time constant
+//!    [`GAIN_RISE_S`], downwards with [`GAIN_FALL_S`], and never faster than
+//!    [`MAX_RATE_PER_S`] (a factor per second) either way.
+//!
+//! A soft clamp stops sustained clipping only: when the gained level stays above
+//! [`CLIP_LEVEL`] for [`CLIP_HOLD_S`], the gain falls with time constant [`CLIP_FALL_S`].
+//! Below [`NOISE_FLOOR`] the gain is held (silence and hiss are not boosted), and it always
+//! stays within [`MIN_GAIN`]..=[`MAX_GAIN`]. The gain is in Amplitude units, so the dialog can
+//! show it in the Amplitude box. All timings are constants here, easy to tune.
 
-/// Where the tracked peak should land (the limit is 1.0).
+/// Where the envelope should land (the limit is 1.0).
 pub const TARGET: f32 = 0.9;
-/// Release half-life of the peak tracker, in seconds.
-pub const RELEASE_HALF_LIFE_S: f32 = 1.5;
-/// Tracked levels below this are treated as silence: the gain is held, not raised. Measured
-/// on WASAPI loopback music: peaks of 0.001 (quiet) to 0.011 (loud) at gain 1.
+/// Time constant of the envelope rising towards louder levels, in seconds.
+pub const LEVEL_RISE_S: f32 = 2.0;
+/// Half-life of the envelope falling towards quieter levels, in seconds.
+pub const LEVEL_FALL_HALF_LIFE_S: f32 = 15.0;
+/// Time constant of the gain rising (music got quieter), in seconds.
+pub const GAIN_RISE_S: f32 = 4.0;
+/// Time constant of the gain falling (music got louder), in seconds.
+pub const GAIN_FALL_S: f32 = 8.0;
+/// Fastest gain change, as a factor per second (either direction).
+pub const MAX_RATE_PER_S: f32 = 1.5;
+/// Gained level counted as clipping.
+pub const CLIP_LEVEL: f32 = 1.2;
+/// How long clipping must last before the soft clamp acts, in seconds.
+pub const CLIP_HOLD_S: f32 = 0.5;
+/// Time constant of the gain falling while clamping, in seconds.
+pub const CLIP_FALL_S: f32 = 1.0;
+/// Envelope levels below this are treated as silence: the gain is held. Measured on WASAPI
+/// loopback music: peaks of 0.001 (quiet) to 0.011 (loud) at gain 1.
 pub const NOISE_FLOOR: f32 = 5e-4;
 /// Smallest gain (Amplitude units).
 pub const MIN_GAIN: f32 = 1.0;
@@ -24,8 +48,14 @@ pub const MAX_GAIN: f32 = 1500.0;
 /// The tracker state of one processor.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Agc {
-    peak: f32,
+    envelope: f32,
     gain: f32,
+    clipping_s: f32,
+}
+
+/// Fraction of the way an exponential with time constant `tau` moves in `dt`.
+fn step(dt: f32, tau: f32) -> f32 {
+    1.0 - (-dt / tau.max(1e-3)).exp()
 }
 
 impl Agc {
@@ -33,8 +63,9 @@ impl Agc {
     #[must_use]
     pub fn new(gain: f32) -> Self {
         Self {
-            peak: 0.0,
+            envelope: 0.0,
             gain: gain.clamp(MIN_GAIN, MAX_GAIN),
+            clipping_s: 0.0,
         }
     }
 
@@ -44,10 +75,10 @@ impl Agc {
         self.gain
     }
 
-    /// The tracked peak level.
+    /// The tracked level (the envelope).
     #[must_use]
     pub fn peak(&self) -> f32 {
-        self.peak
+        self.envelope
     }
 
     /// Feeds the level of one frame at `fps` and returns the gain to apply to it.
@@ -58,16 +89,36 @@ impl Agc {
         } else {
             0.0
         };
-        if level >= self.peak {
-            self.peak = level;
+        let dt = 1.0 / fps.max(1) as f32;
+
+        if level > self.envelope {
+            self.envelope += (level - self.envelope) * step(dt, LEVEL_RISE_S);
         } else {
-            let frames = RELEASE_HALF_LIFE_S * fps.max(1) as f32;
-            let release = 0.5f32.powf(1.0 / frames);
-            self.peak = (self.peak * release).max(level);
+            let fall = 0.5f32.powf(dt / LEVEL_FALL_HALF_LIFE_S);
+            self.envelope = (self.envelope * fall).max(level);
         }
-        if self.peak >= NOISE_FLOOR {
-            self.gain = (TARGET / self.peak).clamp(MIN_GAIN, MAX_GAIN);
+
+        if level * self.gain > CLIP_LEVEL {
+            self.clipping_s += dt;
+        } else {
+            self.clipping_s = 0.0;
         }
+
+        let max_ratio = MAX_RATE_PER_S.powf(dt);
+        if self.clipping_s >= CLIP_HOLD_S {
+            let wanted = self.gain * (1.0 - step(dt, CLIP_FALL_S));
+            self.gain = wanted.max(self.gain / max_ratio.powi(4)).max(MIN_GAIN);
+        } else if self.envelope >= NOISE_FLOOR {
+            let target = (TARGET / self.envelope).clamp(MIN_GAIN, MAX_GAIN);
+            let tau = if target > self.gain {
+                GAIN_RISE_S
+            } else {
+                GAIN_FALL_S
+            };
+            let next = self.gain + (target - self.gain) * step(dt, tau);
+            self.gain = next.clamp(self.gain / max_ratio, self.gain * max_ratio);
+        }
+        self.gain = self.gain.clamp(MIN_GAIN, MAX_GAIN);
         self.gain
     }
 }
@@ -86,66 +137,104 @@ pub fn spectrum_peak(tmp: &[f32; 512]) -> f32 {
 mod tests {
     use super::*;
 
-    #[test]
-    fn attack_is_instant() {
-        let mut a = Agc::new(100.0);
-        let g = a.update(0.01, 60);
-        assert!((g - TARGET / 0.01).abs() < 1e-3);
-        a.update(0.005, 60);
-        assert!((a.peak() - 0.01).abs() < 1e-3, "no instant release");
-        let g = a.update(0.3, 60);
-        assert!((a.peak() - 0.3).abs() < 1e-6);
-        assert!((g - TARGET / 0.3).abs() < 1e-3);
+    const FPS: u32 = 60;
+    const FPS_F: f32 = 60.0;
+
+    fn run(a: &mut Agc, level: f32, seconds: f32) -> Vec<f32> {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let frames = (seconds * FPS_F) as usize;
+        (0..frames).map(|_| a.update(level, FPS)).collect()
     }
 
     #[test]
-    fn release_halves_the_peak_per_half_life() {
+    fn steady_music_settles_on_the_target() {
         let mut a = Agc::new(100.0);
-        a.update(0.4, 60);
-        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
-        let frames = (RELEASE_HALF_LIFE_S * 60.0) as usize;
-        for _ in 0..frames {
-            a.update(0.0, 60);
+        run(&mut a, 0.003, 90.0);
+        assert!(
+            (a.gain() - TARGET / 0.003).abs() / (TARGET / 0.003) < 0.02,
+            "{}",
+            a.gain()
+        );
+    }
+
+    #[test]
+    fn the_gain_changes_gradually() {
+        let mut a = Agc::new(100.0);
+        let gains = run(&mut a, 0.001, 10.0); // target 900
+        let per_frame = MAX_RATE_PER_S.powf(1.0 / FPS_F);
+        for w in gains.windows(2) {
+            assert!(w[1] / w[0] <= per_frame * 1.0001, "{} -> {}", w[0], w[1]);
         }
-        assert!((a.peak() - 0.2).abs() < 0.002, "{}", a.peak());
-        // The gain rises as the peak falls.
-        assert!(a.gain() > TARGET / 0.4 * 1.9);
-        // Same half-life in seconds at another frame rate.
-        let mut b = Agc::new(100.0);
-        b.update(0.4, 30);
-        for _ in 0..frames / 2 {
-            b.update(0.0, 30);
+        // Rising takes seconds, not frames.
+        assert!(gains[FPS as usize] < 160.0, "{}", gains[FPS as usize]);
+    }
+
+    #[test]
+    fn beats_keep_their_contrast() {
+        // Loud and quiet halves of a second, ratio 5:1.
+        let mut a = Agc::new(100.0);
+        let mut gains = Vec::new();
+        for _ in 0..120 {
+            gains.extend(run(&mut a, 0.01, 0.5));
+            gains.extend(run(&mut a, 0.002, 0.5));
         }
-        assert!((b.peak() - 0.2).abs() < 0.002);
+        let tail = &gains[gains.len() - 10 * FPS as usize..];
+        let (lo, hi) = tail
+            .iter()
+            .fold((f32::MAX, 0.0f32), |(l, h), g| (l.min(*g), h.max(*g)));
+        // The gain barely moves within a beat, so loud stays ~5x quiet after it.
+        assert!(hi / lo < 1.05, "{lo}..{hi}");
+        let contrast = (0.01 * hi) / (0.002 * lo);
+        assert!(contrast > 4.75, "{contrast}");
+    }
+
+    #[test]
+    fn a_single_peak_does_not_jump_the_gain() {
+        let mut a = Agc::new(100.0);
+        run(&mut a, 0.009, 60.0); // settled near 100
+        let before = a.gain();
+        a.update(0.2, FPS); // one loud frame (gained 20, would clip)
+        run(&mut a, 0.009, 0.2);
+        assert!(
+            (a.gain() - before).abs() / before < 0.05,
+            "{before} -> {}",
+            a.gain()
+        );
+    }
+
+    #[test]
+    fn sustained_clipping_is_clamped_softly() {
+        let mut a = Agc::new(1000.0);
+        run(&mut a, 0.005, 0.4); // gained 5: clipping, but not for long yet
+        assert!(a.gain() > 900.0);
+        let gains = run(&mut a, 0.005, 3.0);
+        assert!(a.gain() < 300.0, "{}", a.gain());
+        for w in gains.windows(2) {
+            assert!(w[1] >= w[0] * 0.9, "soft, not a jump");
+        }
     }
 
     #[test]
     fn silence_holds_the_gain() {
         let mut a = Agc::new(250.0);
-        assert!((a.update(0.0, 60) - 250.0).abs() < f32::EPSILON);
-        a.update(0.09, 60); // gain 10
-        for _ in 0..10_000 {
-            a.update(0.0, 60);
-        }
-        assert!(a.peak() < NOISE_FLOOR);
-        // Not boosted beyond what the last level above the floor asked for.
-        assert!(a.gain() <= TARGET / NOISE_FLOOR);
-        let held = a.gain();
-        a.update(0.0, 60);
-        assert!((a.gain() - held).abs() < f32::EPSILON);
-        assert!((a.update(f32::NAN, 60) - held).abs() < f32::EPSILON);
+        assert!((a.update(0.0, FPS) - 250.0).abs() < f32::EPSILON);
+        run(&mut a, 0.0, 600.0);
+        assert!((a.gain() - 250.0).abs() < f32::EPSILON);
+        assert!((a.update(f32::NAN, FPS) - 250.0).abs() < f32::EPSILON);
     }
 
     #[test]
     fn gain_is_clamped() {
-        let mut a = Agc::new(1e9);
+        let a = Agc::new(1e9);
         assert!((a.gain() - MAX_GAIN).abs() < f32::EPSILON);
-        assert!((a.update(50.0, 60) - MIN_GAIN).abs() < f32::EPSILON);
-        let mut b = Agc::new(0.0);
+        let b = Agc::new(0.0);
         assert!((b.gain() - MIN_GAIN).abs() < f32::EPSILON);
-        // Just above the floor TARGET / level exceeds the maximum.
-        const { assert!(TARGET / NOISE_FLOOR > MAX_GAIN) };
-        assert!((b.update(NOISE_FLOOR, 60) - MAX_GAIN).abs() < f32::EPSILON);
+        let mut c = Agc::new(5.0);
+        run(&mut c, 50.0, 60.0);
+        assert!((c.gain() - MIN_GAIN).abs() < 1e-3, "{}", c.gain());
+        let mut d = Agc::new(1000.0);
+        run(&mut d, NOISE_FLOOR * 1.01, 120.0);
+        assert!((d.gain() - MAX_GAIN).abs() < 1.0, "{}", d.gain());
     }
 
     #[test]

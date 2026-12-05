@@ -1,13 +1,15 @@
 //! The device list (`DeviceList`, `DeviceListItem`, `ZoneListItem`): which zones the shown
 //! effect drives, their direction and brightness.
 
-use super::{grow, icons, ids, label, row, t};
+use super::{icons, ids, label, row, t};
 use crate::state::State;
 use effects_core::engine::{LiveZone, ZoneKey};
 use openrgb_plugin::ui::{Event, Item, Panel, Scroll, Slider, Toggle, Update};
 
 const LIST: &str = "DeviceList";
 const ITEM: &str = "DeviceListItem";
+/// Characters of a device or zone name shown on its one line.
+const DEVICE_NAME_CHARS: usize = 32;
 
 /// The right-hand column: toolbar and scrollable device rows.
 pub fn column(state: &State) -> Item {
@@ -70,7 +72,16 @@ fn entry(
     row(
         id,
         vec![
-            grow(vec![label("", name)]),
+            // One elided line, the full name as the tooltip.
+            Item::Panel(Panel {
+                stretch: true,
+                items: vec![label(
+                    "",
+                    effects_core::engine::elide(&name, DEVICE_NAME_CHARS),
+                )],
+                tooltip: name,
+                ..Panel::default()
+            }),
             icons::toggle(ids.0, enable_glyph(on), on, tips.0),
             icons::toggle(ids.1, icons::glyph::ARROWS_EXCHANGE, reversed, tips.1),
         ],

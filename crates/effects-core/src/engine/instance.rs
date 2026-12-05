@@ -184,7 +184,7 @@ impl Instance {
         if source == Source::Profile
             && let Some(name) = v.get("CustomName").and_then(Value::as_str)
         {
-            name.clone_into(&mut self.custom_name);
+            self.custom_name = sanitize_name(name);
         }
         if let Some(custom) = v.get("CustomSettings") {
             self.effect.load(custom);
@@ -252,10 +252,60 @@ pub struct NewEffectDefaults {
     pub prefer_random: bool,
 }
 
+/// Longest custom effect name kept (characters).
+pub const MAX_NAME_CHARS: usize = 64;
+
+/// A custom effect name as one line: line breaks and tabs become spaces, runs of whitespace
+/// collapse, the ends are trimmed and the result is cut to [`MAX_NAME_CHARS`]. Applied when
+/// renaming and when loading profiles, so a pasted text cannot break the layout.
+#[must_use]
+pub fn sanitize_name(name: &str) -> String {
+    let one_line = name.split_whitespace().collect::<Vec<_>>().join(" ");
+    one_line
+        .chars()
+        .take(MAX_NAME_CHARS)
+        .collect::<String>()
+        .trim_end()
+        .to_owned()
+}
+
+/// `text` cut to `max` characters with "…" at the end when longer.
+#[must_use]
+pub fn elide(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_owned();
+    }
+    let kept: String = text.chars().take(max.saturating_sub(1)).collect();
+    format!("{}…", kept.trim_end())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn names_become_one_short_line() {
+        assert_eq!(sanitize_name("  Desk\r\nleft\tside  "), "Desk left side");
+        assert_eq!(sanitize_name("\n\n"), "");
+        let long = "word ".repeat(40);
+        let s = sanitize_name(&long);
+        assert!(s.chars().count() <= MAX_NAME_CHARS && !s.ends_with(' '));
+        assert!(!s.contains('\n'));
+        assert_eq!(elide("Audio Party", 20), "Audio Party");
+        assert_eq!(elide("abcdefghij", 5), "abcd…");
+        assert_eq!(elide("äöüßéè", 4).chars().count(), 4);
+    }
+
+    #[test]
+    fn profile_names_are_sanitised() {
+        let mut i = Instance::new("RainbowWave", 1, 1).unwrap();
+        i.apply_json(
+            &json!({"CustomName": "line one\nline two"}),
+            Source::Profile,
+        );
+        assert_eq!(i.custom_name, "line one line two");
+    }
 
     #[test]
     fn json_round_trips_in_the_cpp_layout() {

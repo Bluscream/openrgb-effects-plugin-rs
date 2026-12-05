@@ -5,13 +5,15 @@ use super::effect_ui::EffectUi;
 use super::{column, grow, icons, ids, label, row, t};
 use crate::state::State;
 use effects_core::color::{from_hex, to_hex};
-use effects_core::engine::Instance;
+use effects_core::engine::{Instance, elide};
 use effects_core::info::BaseField;
 use effects_core::{Ids, color::Color};
 use openrgb_plugin::ui::{ColorPick, Event, Item, Menu, MenuEntry, Page, Panel, Slider, Update};
 
 const PAGE: &str = "OpenRGBEffectPage";
 const HEADER: &str = "EffectTabHeader";
+/// Characters of an effect name that fit the 220 px list row next to its three buttons.
+const LIST_NAME_CHARS: usize = 18;
 
 /// The page of effect `id`.
 pub fn page(state: &State, id: u64) -> Option<Page> {
@@ -31,7 +33,16 @@ fn header(id: u64, inst: &Instance, running: bool) -> Vec<Item> {
     let (glyph, state) = running_indicator(running);
     vec![
         icons::tool(ids::page(id, "startstop"), glyph, state),
-        grow(vec![label(ids::page(id, "title"), display_name(inst))]),
+        // One elided line; the full name shows as the tooltip.
+        Item::Panel(Panel {
+            stretch: true,
+            tooltip: display_name(inst),
+            items: vec![label(
+                ids::page(id, "title"),
+                elide(&display_name(inst), LIST_NAME_CHARS),
+            )],
+            ..Panel::default()
+        }),
         icons::tool(
             ids::page(id, "rename"),
             icons::glyph::RENAME,

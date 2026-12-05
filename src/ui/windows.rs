@@ -64,11 +64,14 @@ fn open_rename(state: &State, effect: u64) {
         t("EffectTabHeader", "Rename effect"),
         vec![
             label("", t("EffectTabHeader", "New name:")),
-            Item::TextArea(TextArea {
+            // One line (the C++ uses a multi-line input; long pasted texts broke the list).
+            Item::Text {
                 id: ids::page(effect, "win.rename.text"),
+                label: String::new(),
                 value: name,
-                ..TextArea::default()
-            }),
+                placeholder: String::new(),
+                tooltip: String::new(),
+            },
             ok_cancel(effect, "win.rename"),
         ],
     ));
@@ -217,7 +220,7 @@ fn on_window(state: &mut State, effect: u64, item: &str, event: &Event) -> bool 
     let close = |w: &str| state.host.close_window(&ids::page(effect, w));
     match item {
         "win.rename.ok" => {
-            let name = text("win.rename.text");
+            let name = effects_core::engine::sanitize_name(&text("win.rename.text"));
             if !name.is_empty() {
                 state.engine.with(effect, |i| i.custom_name = name);
             }
