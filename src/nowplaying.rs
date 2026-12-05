@@ -32,10 +32,6 @@ pub fn apply_palette(state: &State, id: u64) {
 }
 
 /// The track changed: every effect using the palette takes it.
-#[expect(
-    dead_code,
-    reason = "called by the media service subscription, ported in a later batch"
-)]
 pub fn track_changed(state: &State) {
     for id in state.engine.ids() {
         if state.engine.with(id, |i| i.base.now_playing) == Some(true) {

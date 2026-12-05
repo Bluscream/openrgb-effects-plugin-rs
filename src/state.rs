@@ -91,7 +91,7 @@ pub struct State {
 
 impl State {
     /// Sets everything up after `Plugin::load`.
-    pub fn new(host: Host) -> Self {
+    pub fn new(host: Host, on_track_changed: crate::media::OnChange) -> Self {
         let files = host.config_dir().map(|d| Files::new(&d));
         let settings = files.as_ref().map(Files::load_settings).unwrap_or_default();
         let preview_brightness = PreviewBrightness::default();
@@ -100,9 +100,13 @@ impl State {
             clock: Arc::new(SystemClock {
                 start: std::time::Instant::now(),
             }),
-            audio: None,
-            media: None,
+            audio: Some(Arc::new(crate::capture::CpalAudio::new())),
+            media: Some(Arc::new(crate::media::MediaPoller::start(on_track_changed))),
+            screen: Some(Arc::new(crate::screen::XcapScreens)),
         };
+        effects_core::services::set_screen_names(crate::screen::names());
+        effects_core::services::set_capture_fps(settings.fpscapture);
+        effects_core::audio::client::set_defaults(&settings.audio_settings);
         let engine = Engine::new(sink, services);
         let mut state = Self {
             host,
@@ -183,6 +187,8 @@ impl State {
 
     /// Saves `EffectSettings.json`, logging failures.
     pub fn save_settings(&self) {
+        effects_core::services::set_capture_fps(self.settings.fpscapture);
+        effects_core::audio::client::set_defaults(&self.settings.audio_settings);
         if let Some(files) = &self.files
             && let Err(e) = files.save_settings(&self.settings)
         {

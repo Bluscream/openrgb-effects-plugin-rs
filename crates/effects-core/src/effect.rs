@@ -4,7 +4,7 @@ use crate::info::{Base, BaseField, EffectInfo};
 use crate::services::Services;
 use crate::zone::{Zone, ZoneShape};
 use fastrand::Rng;
-use openrgb_plugin_core::ui::{Event, FileDialog, Item, Update, Window};
+use openrgb_plugin_core::ui::{Event, FileDialog, Image, Item, Update, Window};
 use serde_json::Value;
 use std::path::PathBuf;
 
@@ -65,6 +65,16 @@ pub trait UiCtx {
     fn open_url(&mut self, url: &str);
     /// The plugin's settings folder (`<OpenRGB config>/plugins/settings`).
     fn settings_dir(&self) -> Option<PathBuf>;
+    /// Shows an image in one of the effect's canvas items (local id).
+    fn show_image(&mut self, _id: &str, _image: &Image) {}
+    /// The platform services (screen capture for selection previews, ...).
+    fn services(&self) -> Option<Services> {
+        None
+    }
+    /// Names of the audio capture devices, in `audio_device` index order.
+    fn audio_devices(&self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// One effect type. The plugin owns an instance with its [`Base`] settings, steps it from its
@@ -104,4 +114,10 @@ pub trait Effect: Send {
 
     /// Input from the settings area or one of the effect's windows (`event.id` is local).
     fn on_ui(&mut self, _event: &Event, _ui: &mut dyn UiCtx) {}
+
+    /// Polled after every frame: an image for one of the effect's canvas items (local id),
+    /// like the C++ effects' `UpdateGraphSignal` previews.
+    fn canvas(&mut self) -> Option<(&'static str, Image)> {
+        None
+    }
 }

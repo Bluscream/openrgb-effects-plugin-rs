@@ -1,7 +1,16 @@
 //! Every effect, one module each, and the registry of them all.
 
+mod audio_common;
 mod common;
 
+mod ambient;
+mod audio_bubbles;
+mod audio_party;
+mod audio_sine;
+mod audio_star;
+mod audio_sync;
+mod audio_visualizer;
+mod audio_vu_meter;
 mod bloom;
 mod breathing;
 mod breathing_circle;
@@ -39,6 +48,8 @@ mod stack;
 mod sunrise;
 mod swap;
 mod swirl_circles;
+mod swirl_circles_audio;
+mod text_marquee;
 mod two_hsv;
 mod visor;
 mod wavy;
@@ -62,6 +73,15 @@ macro_rules! entry {
 
 /// Every effect the plugin offers.
 pub(crate) static REGISTRY: &[Registration] = &[
+    entry!(ambient::Ambient),
+    entry!(audio_bubbles::AudioBubbles),
+    entry!(audio_party::AudioParty),
+    entry!(audio_sine::AudioSine),
+    entry!(audio_star::AudioStar),
+    entry!(audio_sync::AudioSync),
+    entry!(audio_visualizer::AudioVisualizer),
+    entry!(swirl_circles_audio::SwirlCirclesAudio),
+    entry!(audio_vu_meter::AudioVUMeter),
     entry!(breathing::Breathing),
     entry!(breathing_circle::BreathingCircle),
     entry!(color_wheel::ColorWheel),
@@ -102,4 +122,5 @@ pub(crate) static REGISTRY: &[Registration] = &[
     entry!(sparkle_fade::SparkleFade),
     entry!(custom_blink::CustomBlink),
     entry!(custom_gradient_wave::CustomGradientWave),
+    entry!(text_marquee::TextMarquee),
 ];

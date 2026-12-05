@@ -1,0 +1,21 @@
+[
+    {"name": "noise default", "input": "noise", "scale": 0.1, "seed": 1, "frames": 5},
+    {"name": "noise loud", "input": "noise", "scale": 2.0, "seed": 7, "frames": 4},
+    {"name": "square hanning", "input": "square", "period": 8, "scale": 0.05, "frames": 4,
+     "settings": {"window_mode": 1}},
+    {"name": "square hamming lowpass", "input": "square", "period": 3, "scale": 0.05, "frames": 4,
+     "settings": {"window_mode": 2, "avg_mode": 1, "avg_size": 4}},
+    {"name": "noise blackman eq", "input": "noise", "scale": 0.2, "seed": 99, "frames": 4,
+     "settings": {"window_mode": 3, "filter_constant": 0.3,
+                  "equalizer": [0.5, 1, 1.5, 2, 1, 1, 1, 1, 0.1, 1, 1, 1, 1, 1, 1, 1.9]}},
+    {"name": "impulse fps 20 decay", "input": "impulse", "scale": 1.0, "fps": 20, "frames": 4,
+     "settings": {"decay": 95, "amplitude": 300}},
+    {"name": "noise binning 1", "input": "noise", "scale": 0.1, "seed": 3, "frames": 3,
+     "settings": {"avg_size": 1}},
+    {"name": "noise binning 200", "input": "noise", "scale": 0.1, "seed": 4, "frames": 3,
+     "settings": {"avg_size": 200}},
+    {"name": "noise lowpass 60", "input": "noise", "scale": 0.1, "seed": 5, "frames": 3,
+     "settings": {"avg_mode": 1, "avg_size": 60}},
+    {"name": "normalisation", "input": "noise", "scale": 0.3, "seed": 11, "frames": 3,
+     "settings": {"nrml_ofst": 0.2, "nrml_scl": 2.5}}
+]

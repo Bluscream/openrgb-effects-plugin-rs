@@ -5,9 +5,12 @@
 //! effects run on their own threads (see `effects_core::engine`).
 
 mod audio_ui;
+mod capture;
 mod files;
+mod media;
 mod nowplaying;
 mod profiles;
+mod screen;
 mod sdk;
 mod sink;
 mod state;
@@ -18,13 +21,41 @@ use openrgb_plugin::ui::{Event, Form, MenuEntry, TrayMenu};
 use openrgb_plugin::{Host, LogLevel, Plugin, PluginInfo, export_plugin};
 use serde_json::Value;
 use state::State;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use ui::ids::{self, Target};
 
 /// The plugin instance OpenRGB loads.
 #[derive(Default)]
 struct EffectsPlugin {
-    state: Mutex<Option<State>>,
+    // Shared with the now-playing worker, which applies album-art palettes on track changes.
+    state: Arc<Mutex<Option<State>>>,
+}
+
+/// `NowPlayingService::TrackChanged` → `OpenRGBEffectPage::ApplyNowPlayingColors`. Runs on the
+/// media worker; it never blocks on the state lock (unload joins the worker while holding it).
+fn on_track_changed(state: &Weak<Mutex<Option<State>>>) {
+    for _ in 0..20 {
+        let Some(shared) = state.upgrade() else {
+            return;
+        };
+        match shared.try_lock() {
+            Ok(mut guard) => {
+                if let Some(s) = guard.as_mut() {
+                    nowplaying::track_changed(s);
+                }
+                return;
+            }
+            Err(std::sync::TryLockError::Poisoned(p)) => {
+                if let Some(s) = p.into_inner().as_mut() {
+                    nowplaying::track_changed(s);
+                }
+                return;
+            }
+            Err(std::sync::TryLockError::WouldBlock) => {
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        }
+    }
 }
 
 impl EffectsPlugin {
@@ -51,7 +82,8 @@ impl Plugin for EffectsPlugin {
     }
 
     fn load(&self, host: Host) {
-        let state = State::new(host);
+        let weak = Arc::downgrade(&self.state);
+        let state = State::new(host, Box::new(move || on_track_changed(&weak)));
         state.log(
             LogLevel::Info,
             format!(

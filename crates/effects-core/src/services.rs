@@ -81,6 +81,53 @@ pub trait MediaService: Send + Sync {
     fn snapshot(&self) -> NowPlaying;
 }
 
+/// A running screen capture (one per Ambient effect, like the C++ `ScreenCapturer`); dropping
+/// it stops the capture.
+pub trait ScreenStream: Send {
+    /// The newest frame and its sequence number (`None` until the first frame).
+    fn latest(&self) -> Option<(u64, Arc<crate::palette::Rgba>)>;
+    /// Frames per second (`SetFrameRate`).
+    fn set_fps(&self, fps: u32);
+    /// The screen to capture (`SetScreen`; out of range pauses the capture).
+    fn set_screen(&self, screen: i32);
+}
+
+/// Screen capture (`ScreenCapturer` factories).
+pub trait ScreenService: Send + Sync {
+    /// Starts capturing `screen` at `fps`.
+    fn open(&self, screen: i32, fps: u32) -> Box<dyn ScreenStream>;
+}
+
+static SCREEN_NAMES: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::new());
+static CAPTURE_FPS: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(60);
+
+/// Sets the global capture frame rate new Ambient effects start with (`fpscapture`).
+pub fn set_capture_fps(fps: i32) {
+    CAPTURE_FPS.store(fps, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The global capture frame rate.
+#[must_use]
+pub fn capture_fps() -> i32 {
+    CAPTURE_FPS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Sets the screen names effects list (`QGuiApplication::screens()`).
+pub fn set_screen_names(names: Vec<String>) {
+    *SCREEN_NAMES
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = names;
+}
+
+/// The screen names, in index order.
+#[must_use]
+pub fn screen_names() -> Vec<String> {
+    SCREEN_NAMES
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
 /// Everything effects can read besides their settings.
 #[derive(Clone)]
 pub struct Services {
@@ -90,6 +137,8 @@ pub struct Services {
     pub audio: Option<Arc<dyn AudioService>>,
     /// Now playing, when available
     pub media: Option<Arc<dyn MediaService>>,
+    /// Screen capture, when available
+    pub screen: Option<Arc<dyn ScreenService>>,
 }
 
 impl std::fmt::Debug for Services {
@@ -106,6 +155,7 @@ impl Services {
             clock: Arc::new(FixedClock::default()),
             audio: None,
             media: None,
+            screen: None,
         }
     }
 

@@ -80,6 +80,11 @@ impl LedSink for HostSink {
         self.host.show_image(&ids::preview_canvas(effect), &image);
     }
 
+    fn canvas(&self, effect: u64, local: &str, image: &Image) {
+        self.host
+            .show_image(&format!("{}{local}", ids::custom_prefix(effect)), image);
+    }
+
     fn measured(&self, effect: u64, draw_ms: f32, uptime_secs: u64) {
         self.host.update_ui(&Update::text(
             ids::page(effect, "time"),

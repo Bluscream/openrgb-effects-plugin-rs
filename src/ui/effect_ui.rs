@@ -2,9 +2,9 @@
 //! OpenRGB.
 
 use crate::state::State;
-use effects_core::{Ids, UiCtx};
+use effects_core::{Ids, Services, UiCtx};
 use openrgb_plugin::Host;
-use openrgb_plugin::ui::{FileDialog, Update, Window};
+use openrgb_plugin::ui::{FileDialog, Image, Update, Window};
 use std::path::PathBuf;
 
 /// The context an effect's `on_ui` runs with.
@@ -12,6 +12,7 @@ pub struct EffectUi {
     host: Host,
     ids: Ids,
     settings_dir: Option<PathBuf>,
+    services: Services,
     updates: Vec<Update>,
     rebuild: bool,
 }
@@ -23,6 +24,7 @@ impl EffectUi {
             host: state.host.clone(),
             ids,
             settings_dir: state.files.as_ref().map(|f| f.root().to_path_buf()),
+            services: state.engine.services().clone(),
             updates: Vec::new(),
             rebuild: false,
         }
@@ -73,5 +75,17 @@ impl UiCtx for EffectUi {
 
     fn settings_dir(&self) -> Option<PathBuf> {
         self.settings_dir.clone()
+    }
+
+    fn show_image(&mut self, id: &str, image: &Image) {
+        self.host.show_image(&self.ids.id(id), image);
+    }
+
+    fn services(&self) -> Option<Services> {
+        Some(self.services.clone())
+    }
+
+    fn audio_devices(&self) -> Vec<String> {
+        self.services.audio_devices()
     }
 }
