@@ -103,13 +103,21 @@ Install only one of the two plugins: both drive the same devices and share the f
 <details><summary>Screenshots</summary>
 
 <table>
-<tr><th colspan="2">Plugin tab</th></tr>
-<tr><td colspan="2"><img src="docs/screenshots/tab-effects.png" alt="Effects tab (demo devices from the kitchen-sink plugin)"><br>Effects tab (demo devices from the kitchen-sink plugin)</td></tr>
-<tr><th colspan="2">Settings &gt; Plugins</th></tr>
-<tr><td colspan="2"><img src="docs/screenshots/plugin-list.png" alt="Plugin list entry"><br>The plugin's entry with its icon</td></tr>
+<tr><th colspan="2">Effects tab</th></tr>
+<tr><td><img src="docs/screenshots/tab-effects.png" alt="Effects tab: effect list, Rainbow Wave page, demo devices" width="400"><br>Effects tab: effect list, Rainbow Wave page, demo devices</td><td><img src="docs/screenshots/effect-text-marquee.png" alt="Text Marquee" width="400"><br>Text Marquee</td></tr>
+<tr><td><img src="docs/screenshots/effect-shaders.png" alt="Shaders" width="400"><br>Shaders</td><td><img src="docs/screenshots/effect-layers.png" alt="Layers" width="400"><br>Layers</td></tr>
+<tr><td><img src="docs/screenshots/effect-audio-party-collapsed.png" alt="Audio Party, header collapsed" width="400"><br>Audio Party, header collapsed</td><td><img src="docs/screenshots/effect-audio-party-now-playing.png" alt="Audio Party, header expanded with the now-playing row (placeholder track)" width="400"><br>Audio Party, header expanded with the now-playing row (placeholder track)</td></tr>
+<tr><th colspan="2">Windows and dialogs</th></tr>
+<tr><td><img src="docs/screenshots/preview-window.png" alt="Preview window" width="400"><br>Preview window</td><td><img src="docs/screenshots/audio-settings.png" alt="Audio settings" width="400"><br>Audio settings</td></tr>
+<tr><td><img src="docs/screenshots/global-settings.png" alt="Global settings" width="400"><br>Global settings</td><td><img src="docs/screenshots/rename-dialog.png" alt="Rename effect" width="400"><br>Rename effect</td></tr>
+<tr><td><img src="docs/screenshots/save-pattern-dialog.png" alt="Save pattern" width="400"><br>Save pattern</td></tr>
+<tr><th colspan="2">Menus</th></tr>
+<tr><td><img src="docs/screenshots/effects-menu.png" alt="Effects menu" width="400"><br>Effects menu</td><td><img src="docs/screenshots/patterns-menu.png" alt="Patterns menu" width="400"><br>Patterns menu</td></tr>
+<tr><th colspan="2">OpenRGB</th></tr>
+<tr><td><img src="docs/screenshots/plugin-list.png" alt="The plugin's entry in Settings > Plugins" width="400"><br>The plugin's entry in Settings > Plugins</td></tr>
 </table>
 
-Regenerate with `pwsh tools/screenshots.ps1` after a release build: it runs a separate OpenRGB with a throwaway configuration and placeholder settings.
+Regenerate with `pwsh tools/screenshots.ps1` after a release build. It runs a separate OpenRGB with a throwaway configuration and placeholder data (`tools/screenshots/`), so nothing personal shows up.
 
 </details>
 

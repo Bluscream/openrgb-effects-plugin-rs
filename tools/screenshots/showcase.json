@@ -1,0 +1,67 @@
+{
+    "profile_name": "showcase",
+    "profile_version": 6,
+    "controllers": [],
+    "plugins": {
+        "OpenRGB Effects Rust Plugin": {
+            "version": 2,
+            "Effects": [
+                {
+                    "EffectClassName": "RainbowWave",
+                    "FPS": 60,
+                    "Speed": 40,
+                    "Slider2Val": 10,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "AutoStart": true,
+                    "SelectAll": true,
+                    "ControllerZones": []
+                },
+                {
+                    "EffectClassName": "TextMarquee",
+                    "FPS": 60,
+                    "Speed": 40,
+                    "Slider2Val": 10,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "AutoStart": false,
+                    "SelectAll": true,
+                    "ControllerZones": []
+                },
+                {
+                    "EffectClassName": "Shaders",
+                    "FPS": 60,
+                    "Speed": 40,
+                    "Slider2Val": 10,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "AutoStart": false,
+                    "SelectAll": true,
+                    "ControllerZones": []
+                },
+                {
+                    "EffectClassName": "Layers",
+                    "FPS": 60,
+                    "Speed": 40,
+                    "Slider2Val": 10,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "AutoStart": false,
+                    "SelectAll": true,
+                    "ControllerZones": []
+                },
+                {
+                    "EffectClassName": "AudioParty",
+                    "FPS": 60,
+                    "Speed": 40,
+                    "Slider2Val": 10,
+                    "RandomColors": false,
+                    "AllowOnlyFirst": false,
+                    "AutoStart": false,
+                    "SelectAll": true,
+                    "ControllerZones": []
+                }
+            ]
+        }
+    }
+}

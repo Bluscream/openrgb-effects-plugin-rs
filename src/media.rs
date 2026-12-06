@@ -80,7 +80,7 @@ fn run(current: &Mutex<NowPlaying>, stop: &AtomicBool, on_change: &OnChange) {
     // No RoInitialize: windows-rs joins the implicit MTA when activation needs it.
     let mut last = Query::default();
     while !stop.load(Ordering::Relaxed) {
-        let Some(mut q) = backend::query(false) else {
+        let Some(mut q) = query(false) else {
             break;
         };
         // Art only for a new track, or while it is still missing (players often publish it
@@ -88,7 +88,7 @@ fn run(current: &Mutex<NowPlaying>, stop: &AtomicBool, on_change: &OnChange) {
         let new_track = !q.same_track(&last);
         let need_art = q.info.valid && (new_track || last.art.is_none());
         if need_art {
-            if let Some(with_art) = backend::query(true) {
+            if let Some(with_art) = query(true) {
                 q.art = with_art.art;
             }
         } else {
@@ -118,6 +118,55 @@ fn run(current: &Mutex<NowPlaying>, stop: &AtomicBool, on_change: &OnChange) {
             std::thread::sleep(Duration::from_millis(STOP_SLICE_MS));
             waited += STOP_SLICE_MS;
         }
+    }
+}
+
+/// Environment variable naming a JSON file that replaces the system's media session, for
+/// screenshots and tests: `{"title": "...", "artist": "...", "album": "...", "art": "x.png"}`
+/// (`art` relative to the JSON file, optional). Unset in normal use.
+const FAKE_ENV: &str = "OPENRGB_EFFECTS_FAKE_NOW_PLAYING";
+
+/// The fake session from [`FAKE_ENV`], or the platform backend.
+fn query(want_art: bool) -> Option<Query> {
+    match std::env::var_os(FAKE_ENV) {
+        Some(path) => Some(fake(std::path::Path::new(&path), want_art)),
+        None => backend::query(want_art),
+    }
+}
+
+/// Reads the fake session; an empty one when the file is missing or malformed.
+fn fake(path: &std::path::Path, want_art: bool) -> Query {
+    let Some(json) = std::fs::read_to_string(path)
+        .ok()
+        .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+    else {
+        return Query::default();
+    };
+    let text = |k: &str| {
+        json.get(k)
+            .and_then(|v| v.as_str())
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let art = if want_art {
+        json.get("art")
+            .and_then(|v| v.as_str())
+            .map(|a| path.parent().unwrap_or(path).join(a))
+            .and_then(|p| std::fs::read(p).ok())
+            .and_then(|b| decode(&b))
+    } else {
+        None
+    };
+    Query {
+        info: NowPlaying {
+            valid: true,
+            playing: true,
+            title: text("title"),
+            artist: text("artist"),
+            album: text("album"),
+            ..NowPlaying::default()
+        },
+        art,
     }
 }
 
@@ -289,5 +338,40 @@ mod backend {
     /// No media backend on this platform (`NowPlayingNone`): the worker stops.
     pub fn query(_want_art: bool) -> Option<Query> {
         None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fake;
+
+    #[test]
+    fn fake_session_reads_json_and_art() {
+        let dir = std::env::temp_dir().join(format!("effects-fake-np-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let mut art = Vec::new();
+        image::RgbaImage::from_pixel(2, 2, image::Rgba([10, 20, 30, 255]))
+            .write_to(&mut std::io::Cursor::new(&mut art), image::ImageFormat::Png)
+            .expect("png");
+        std::fs::write(dir.join("art.png"), art).expect("write art");
+        let json = dir.join("np.json");
+        std::fs::write(
+            &json,
+            r#"{"title": "T", "artist": "A", "album": "B", "art": "art.png"}"#,
+        )
+        .expect("write json");
+        let q = fake(&json, true);
+        assert!(q.info.valid && q.info.playing);
+        assert_eq!(
+            (
+                q.info.title.as_str(),
+                q.info.artist.as_str(),
+                q.info.album.as_str()
+            ),
+            ("T", "A", "B")
+        );
+        assert_eq!(q.art.map(|a| (a.width, a.height)), Some((2, 2)));
+        assert!(!fake(&dir.join("missing.json"), true).info.valid);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
