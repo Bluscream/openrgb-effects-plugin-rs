@@ -100,6 +100,19 @@ Install only one of the two plugins: both drive the same devices and share the f
 - **Enabled checkbox**: OpenRGB lists the plugin as a new entry in Settings > Plugins
   (`OpenRGB.json` keys it by name and description); tick or untick it there.
 
+<details><summary>Screenshots</summary>
+
+<table>
+<tr><th colspan="2">Plugin tab</th></tr>
+<tr><td colspan="2"><img src="docs/screenshots/tab-effects.png" alt="Effects tab (demo devices from the kitchen-sink plugin)"><br>Effects tab (demo devices from the kitchen-sink plugin)</td></tr>
+<tr><th colspan="2">Settings &gt; Plugins</th></tr>
+<tr><td colspan="2"><img src="docs/screenshots/plugin-list.png" alt="Plugin list entry"><br>The plugin's entry with its icon</td></tr>
+</table>
+
+Regenerate with `pwsh tools/screenshots.ps1` after a release build: it runs a separate OpenRGB with a throwaway configuration and placeholder settings.
+
+</details>
+
 ## Build
 
 Requirements: Rust (MSVC toolchain on Windows), Qt 6.8 (the version OpenRGB is built with) and
