@@ -1,3 +1,15 @@
+<p align="center"><img src="docs/banner.png" alt="openrgb-effects-plugin-rs" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/Bluscream/openrgb-effects-plugin-rs/releases/latest"><img src="https://img.shields.io/github/v/release/Bluscream/openrgb-effects-plugin-rs" alt="Latest release"></a>
+  <a href="https://github.com/Bluscream/openrgb-effects-plugin-rs/releases"><img src="https://img.shields.io/github/downloads/Bluscream/openrgb-effects-plugin-rs/total" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Bluscream/openrgb-effects-plugin-rs" alt="Licence"></a>
+  <a href="https://github.com/Bluscream/openrgb-effects-plugin-rs/commits/main"><img src="https://img.shields.io/github/last-commit/Bluscream/openrgb-effects-plugin-rs" alt="Last commit"></a>
+  <a href="https://www.rust-lang.org"><img src="https://img.shields.io/badge/Rust-2024_edition-CE422B?logo=rust" alt="Rust"></a>
+  <a href="https://openrgb.org"><img src="https://img.shields.io/badge/OpenRGB_plugin_API-5-5B2C83" alt="OpenRGB plugin API 5"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/platform-Windows_x64_(Linux_pending)-0078D6" alt="Platform: Windows x64, Linux pending"></a>
+</p>
+
 # openrgb-effects-plugin-rs
 
 The [OpenRGB Effects Plugin](https://gitlab.com/OpenRGBDevelopers/OpenRGBEffectsPlugin) rebuilt in
@@ -6,8 +18,6 @@ effect tabs, per-device and per-zone selection, patterns, profiles, audio captur
 screen capture and shaders. It registers as "OpenRGB Effects Rust Plugin". Patterns and
 `EffectSettings.json` written by the C++ plugin load unchanged; profiles load once their plugin key
 is renamed (see [Moving from the C++ plugin](#moving-from-the-c-plugin)).
-
-![The Effects tab: effect list, Rainbow Wave page and demo devices](docs/screenshots/tab-effects.png)
 
 <details><summary><b>Click to show the screenshots</b></summary>
 
