@@ -25,9 +25,11 @@ $options = @{ PluginsDir = $PluginsDir; Yes = $Yes.IsPresent; NoRestart = $NoRes
     $ProgressPreference = 'SilentlyContinue'
 
     $repo = 'Bluscream/openrgb-effects-plugin-rs'
-    $dllName = 'openrgb_effects.dll'
+    $dllName = 'openrgb_effects_plugin.dll'
+    # Earlier file names of this plugin, removed on install so OpenRGB does not load two copies.
+    $oldNames = @('openrgb_effects.dll', 'libopenrgb_effects.so')
     # Release asset per platform; only these builds are published.
-    $assets = @{ 'windows-x64' = 'openrgb_effects.dll' }
+    $assets = @{ 'windows-x64' = 'openrgb_effects_plugin-windows-x64.zip' }
     $base = "https://github.com/$repo/releases/latest/download"
 
     # Platform.
@@ -169,6 +171,13 @@ $options = @{ PluginsDir = $PluginsDir; Yes = $Yes.IsPresent; NoRestart = $NoRes
                 throw "Could not replace $target while OpenRGB is running (it holds the file). Close OpenRGB and run this again."
             }
             throw
+        }
+        foreach ($oldName in $oldNames) {
+            $oldPath = Join-Path $dir $oldName
+            if (Test-Path -LiteralPath $oldPath) {
+                Remove-Item -LiteralPath $oldPath -Force
+                Write-Output "Removed the old $oldName"
+            }
         }
         Write-Output "Installed $dllName into $dir"
 

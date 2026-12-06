@@ -1803,7 +1803,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "openrgb-effects-core"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "fastrand",
  "image",
@@ -1818,7 +1818,7 @@ dependencies = [
 
 [[package]]
 name = "openrgb-effects-mpris"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "percent-encoding",
  "zbus 5.19.0",
@@ -1826,7 +1826,7 @@ dependencies = [
 
 [[package]]
 name = "openrgb-effects-plugin-rs"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "chrono",
  "cpal",
@@ -1847,7 +1847,7 @@ dependencies = [
 
 [[package]]
 name = "openrgb-effects-shaders"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "image",
  "naga",
@@ -1858,8 +1858,8 @@ dependencies = [
 
 [[package]]
 name = "openrgb-plugin"
-version = "0.2.0"
-source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.0#43eaa049565e417cc716bc438fbeec9a09c88380"
+version = "0.2.1"
+source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.1#44663a6b9cdb45f9ba3d03b9ae90f363a8332056"
 dependencies = [
  "openrgb-plugin-core",
  "serde_json",
@@ -1867,8 +1867,8 @@ dependencies = [
 
 [[package]]
 name = "openrgb-plugin-build"
-version = "0.2.0"
-source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.0#43eaa049565e417cc716bc438fbeec9a09c88380"
+version = "0.2.1"
+source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.1#44663a6b9cdb45f9ba3d03b9ae90f363a8332056"
 dependencies = [
  "cc",
  "qt-build-utils",
@@ -1878,8 +1878,8 @@ dependencies = [
 
 [[package]]
 name = "openrgb-plugin-core"
-version = "0.2.0"
-source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.0#43eaa049565e417cc716bc438fbeec9a09c88380"
+version = "0.2.1"
+source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.1#44663a6b9cdb45f9ba3d03b9ae90f363a8332056"
 dependencies = [
  "serde",
  "serde_json",

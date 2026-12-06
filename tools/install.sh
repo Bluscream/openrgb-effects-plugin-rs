@@ -13,13 +13,15 @@
 set -eu
 
 REPO='Bluscream/openrgb-effects-plugin-rs'
-DLL='openrgb_effects.dll'
+DLL='openrgb_effects_plugin.dll'
+# Earlier file names of this plugin, removed on install so OpenRGB does not load two copies.
+OLD_FILES='openrgb_effects.dll libopenrgb_effects.so'
 BASE="https://github.com/$REPO/releases/latest/download"
 
 # Release asset per platform; only these builds are published.
 asset_for() {
     case "$1" in
-        windows-x64) echo 'openrgb_effects.dll' ;;
+        windows-x64) echo 'openrgb_effects_plugin-windows-x64.zip' ;;
         *) echo '' ;;
     esac
 }
@@ -229,6 +231,12 @@ if ! cp -f "$source_file" "$plugins_dir/$DLL"; then
     fi
     die "could not copy $DLL into $plugins_dir"
 fi
+for old in $OLD_FILES; do
+    if [ -e "$plugins_dir/$old" ]; then
+        rm -f "$plugins_dir/$old"
+        echo "Removed the old $old"
+    fi
+done
 echo "Installed $DLL into $plugins_dir"
 
 if [ "$restart" = yes ]; then
