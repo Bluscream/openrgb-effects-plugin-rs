@@ -85,7 +85,7 @@ Options with the one-liners: `& ([scriptblock]::Create((irm <url>))) -Yes` and
 Or by hand:
 
 1. Download **[openrgb_effects_plugin-windows-x64.zip](https://github.com/Bluscream/openrgb-effects-plugin-rs/releases/latest/download/openrgb_effects_plugin-windows-x64.zip)**
-   (Windows x64, OpenRGB 1.0 / Qt 6.8) from the
+   (Windows x64, OpenRGB 1.1+, plugin API 5, Qt 6.8.3) from the
    [latest release](https://github.com/Bluscream/openrgb-effects-plugin-rs/releases/latest).
 2. Close OpenRGB, remove the C++ `OpenRGBEffectsPlugin.dll` and any older `openrgb_effects.dll`
    from the plugins folder (`%APPDATA%\OpenRGB\plugins`), copy `openrgb_effects_plugin.dll` from
@@ -118,7 +118,8 @@ Install only one of the two plugins: both drive the same devices and share the f
 
 ## Build
 
-Requirements: Rust (MSVC toolchain on Windows), Qt 6.8 (the version OpenRGB is built with) and
+Requirements: Rust (MSVC toolchain on Windows), Qt 6 matching your OpenRGB (official OpenRGB 1.1 for
+Windows: Qt 6.8.3, `win64_msvc2022_64`) and
 `QMAKE` pointing at its `qmake`.
 
 ```sh
