@@ -85,7 +85,10 @@ public static class ShotWin {
 '@
 $A = [Windows.Automation.AutomationElement]
 
-function Get-ProcessWindow([string] $Title, [string] $Class) {
+function Get-ProcessWindow {
+    # Title and Class are read inside the EnumWindows callback, which the analyzer does not follow.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSReviewUnusedParameter', '')]
+    param([string] $Title, [string] $Class)
     $found = New-Object Collections.ArrayList
     $cb = [ShotWin+EnumProc] {
         param($h, $l)
