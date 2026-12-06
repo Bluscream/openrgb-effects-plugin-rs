@@ -3,7 +3,7 @@ resolver = "3"
 members = [".", "crates/effects-core", "crates/shader-render", "crates/mpris"]
 
 [workspace.package]
-version = "0.12.3"
+version = "0.12.4"
 edition = "2024"
 rust-version = "1.88"
 license = "GPL-2.0-or-later"

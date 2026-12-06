@@ -42,7 +42,16 @@ $profiles = @('showcase.json')
 # Placeholder track and generated gradient art instead of the system's media session.
 $environment = @{ OPENRGB_EFFECTS_FAKE_NOW_PLAYING = (Join-Path $fixtures 'now-playing.json') }
 $servers = @()
-$prepare = { & (Join-Path $PSScriptRoot 'live\orgb-sdk.ps1') -Port $SdkPort -LoadProfile showcase | Out-Null; Start-Sleep -Seconds 2 }
+$prepare = {
+    & (Join-Path $PSScriptRoot 'live\orgb-sdk.ps1') -Port $SdkPort -LoadProfile showcase | Out-Null
+    Start-Sleep -Seconds 2
+    Select-Tab -Name 'Effects'
+    # Rainbow Wave on every demo device, running, so its page and preview show live output.
+    Select-Page 1
+    if ((Find-Ui $script:main 'dev.select_all').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'On') { Invoke-Ui 'dev.select_all' }
+    if ((Find-Ui $script:main 'e1.startstop').Current.Name -eq 'Stopped') { Invoke-Ui 'e1.startstop' }
+    Start-Sleep -Seconds 1
+}
 $shots = @(
     @{ File = 'tab-effects.png'; Tab = 'Effects'; Do = { Select-Page 1 }; Wait = 2 }
     @{ File = 'effect-text-marquee.png'; Do = { Select-Page 2 }; Wait = 1 }
@@ -201,6 +210,10 @@ function Invoke-MenuItem([string] $Name) {
 }
 
 $config = Join-Path $env:ProgramData 'openrgb-shots'
+# A screenshot instance left over from an aborted run (only that one: matched by its --config).
+Get-CimInstance Win32_Process -Filter "Name = 'OpenRGB.exe'" |
+    Where-Object { $_.CommandLine -like "*--config*$config*" } |
+    ForEach-Object { Stop-Process -Id $_.ProcessId -Force; Start-Sleep -Seconds 1 }
 if (Test-Path -LiteralPath $config) { Remove-Item -LiteralPath $config -Recurse -Force }
 New-Item -ItemType Directory -Path (Join-Path $config 'plugins'), (Join-Path $config 'profiles') | Out-Null
 Copy-Item -LiteralPath $source -Destination (Join-Path $config 'plugins')

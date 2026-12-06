@@ -8,11 +8,26 @@ use effects_core::info::Category;
 use effects_core::registry;
 use openrgb_plugin::ui::{Form, Item, Menu, MenuEntry, Page, Panel, Scroll, Split, Tabs, Update};
 
-/// Default column widths: list, page (takes the rest), devices. The device column fits
-/// typical device and zone names at a 1280 px wide window.
-pub const DEFAULT_COLUMNS: [u32; 3] = [240, 0, 380];
-/// Smallest column widths.
-pub const MIN_COLUMNS: [u32; 3] = [200, 380, 260];
+/// Width of one tool button in an effect-list row (start/stop, rename, close) with its spacing.
+const ROW_BUTTON: u32 = 44;
+/// Row frame and margins, the list's frame and its vertical scroll bar.
+const ROW_CHROME: u32 = 48;
+/// Average character width of the row font, in pixels.
+const CHAR_WIDTH: u32 = 7;
+
+/// Width the effect list needs so a row shows chars characters of the effect name next to its
+/// three buttons. Below that the name is cut to its first letter and an ellipsis, and the list
+/// scrolls sideways.
+#[must_use]
+pub const fn list_width_for(chars: u32) -> u32 {
+    3 * ROW_BUTTON + ROW_CHROME + chars * CHAR_WIDTH
+}
+
+/// Default column widths: list (room for "Audio Visualizer"-length names), page (takes the
+/// rest), devices. The device column fits typical device and zone names at a 1280 px window.
+pub const DEFAULT_COLUMNS: [u32; 3] = [list_width_for(17), 0, 380];
+/// Smallest column widths; the list keeps room for about ten characters of a name.
+pub const MIN_COLUMNS: [u32; 3] = [list_width_for(10), 380, 260];
 
 /// The column widths to start with: the saved ones when they are complete, else the defaults.
 #[must_use]
@@ -192,5 +207,13 @@ mod tests {
         assert_eq!(column_sizes(&[300, 0, 400]), DEFAULT_COLUMNS.to_vec());
         assert_eq!(column_sizes(&[300, 700, 400]), vec![300, 700, 400]);
         assert_eq!(column_sizes(&[10, 10, 10]), MIN_COLUMNS.to_vec());
+    }
+
+    #[test]
+    fn effect_list_leaves_room_for_names() {
+        // The three row buttons alone take 132 px; the list must leave room for text too.
+        assert!(MIN_COLUMNS[0] > 3 * ROW_BUTTON + ROW_CHROME + 5 * CHAR_WIDTH);
+        assert!(DEFAULT_COLUMNS[0] >= list_width_for(16)); // "Audio Visualizer"
+        assert!(DEFAULT_COLUMNS[0] > MIN_COLUMNS[0]);
     }
 }
