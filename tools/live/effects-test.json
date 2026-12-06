@@ -3,7 +3,7 @@
     "profile_version": 6,
     "controllers": [],
     "plugins": {
-        "OpenRGB Effects Plugin": {
+        "OpenRGB Effects Rust Plugin": {
             "version": 2,
             "Effects": [
                 {

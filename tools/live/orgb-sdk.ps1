@@ -4,8 +4,8 @@
 .EXAMPLE
   orgb-sdk.ps1 -Port 6743 -LoadProfile effects-test
   orgb-sdk.ps1 -Port 6743 -SaveProfile saved
-  orgb-sdk.ps1 -Port 6743 -Plugin 'OpenRGB Effects Plugin' -PacketId 0          # effect list
-  orgb-sdk.ps1 -Port 6743 -Plugin 'OpenRGB Effects Plugin' -PacketId 20 -Text Comet
+  orgb-sdk.ps1 -Port 6743 -Plugin 'OpenRGB Effects Rust Plugin' -PacketId 0          # effect list
+  orgb-sdk.ps1 -Port 6743 -Plugin 'OpenRGB Effects Rust Plugin' -PacketId 20 -Text Comet
 #>
 param(
     [int]$Port = 6742,
