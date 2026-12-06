@@ -7,7 +7,7 @@ screen capture and shaders. It registers as "OpenRGB Effects Rust Plugin". Patte
 `EffectSettings.json` written by the C++ plugin load unchanged; profiles load once their plugin key
 is renamed (see [Moving from the C++ plugin](#moving-from-the-c-plugin)).
 
-![The Effects tab with Audio Sync running](docs/screenshot.png)
+![The Effects tab: effect list, Rainbow Wave page and demo devices](docs/screenshots/tab-effects.png)
 
 <details><summary><b>Click to show the screenshots</b></summary>
 
@@ -128,7 +128,7 @@ Requirements: Rust (MSVC toolchain on Windows), Qt 6.8 (the version OpenRGB is b
 
 ```sh
 QMAKE=/path/to/Qt/6.8.3/msvc2022_64/bin/qmake cargo build --release
-# target/release/openrgb_effects_plugin.dll (Windows) or libopenrgb_effects.so (Linux)
+# target/release/openrgb_effects_plugin.dll (Windows) or libopenrgb_effects_plugin.so (Linux)
 ```
 
 Gate: `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings`
@@ -143,9 +143,13 @@ the C++ plugin sources).
 | --- | --- |
 | `crates/effects-core` | every effect, colour maths, the engine (threads, zone assignment), settings JSON, audio analysis, i18n — no OpenRGB or Qt |
 | `crates/shader-render` | GLSL (Shadertoy-style) rendering for the Shaders effect over wgpu/naga |
-| `src/` | the OpenRGB side: tab UI, device list, profiles, SDK packets, audio (cpal), now playing (GSMTC), screen capture (xcap) |
+| `crates/mpris` | Linux now playing over MPRIS (pure-Rust D-Bus) |
+| `src/` | the OpenRGB side: tab UI, device list, profiles, SDK packets, audio (cpal), now playing (GSMTC on Windows, `crates/mpris` on Linux), screen capture (xcap) |
 | `tools/oracle*` | C++ comparison harnesses |
 | `tools/live` | live-test helpers (SDK client, UI Automation) |
+| `tools/install.ps1`, `tools/install.sh` | the install one-liners |
+| `tools/screenshots.ps1`, `tools/screenshots/` | regenerates the README screenshots with placeholder data |
+| `tools/icon/` | plugin icon sources and generator |
 
 ## Differences from the C++ plugin
 
