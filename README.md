@@ -100,7 +100,9 @@ Install only one of the two plugins: both drive the same devices and share the f
 - **Enabled checkbox**: OpenRGB lists the plugin as a new entry in Settings > Plugins
   (`OpenRGB.json` keys it by name and description); tick or untick it there.
 
-<details><summary>Screenshots</summary>
+## Screenshots
+
+<details><summary><b>Click to show the screenshots</b></summary>
 
 <table>
 <tr><th colspan="2">Effects tab</th></tr>
