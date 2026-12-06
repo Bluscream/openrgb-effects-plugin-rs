@@ -9,6 +9,9 @@ is renamed (see [Moving from the C++ plugin](#moving-from-the-c-plugin)).
 
 ![The Effects tab with Audio Sync running](docs/screenshot.png)
 
+> [!NOTE]
+> This port was written largely by AI coding agents (Anthropic's Claude) under the maintainer's direction and review. The deterministic effects are checked bit for bit against the original C++ plugin by the oracle tests (`tools/oracle`), the rest by unit and live tests (see [docs/PARITY.md](docs/PARITY.md)). Expect rough edges; issues and reports are welcome.
+
 ## Status
 
 The reference is the C++ plugin fork `media-and-marquee`. [docs/PARITY.md](docs/PARITY.md) lists
