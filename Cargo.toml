@@ -10,7 +10,7 @@ license = "GPL-2.0-or-later"
 repository = "https://github.com/Bluscream/openrgb-effects-plugin-rs"
 
 [workspace.dependencies]
-openrgb-plugin = { git = "https://github.com/Bluscream/openrgb-plugin-rs", tag = "v0.2.2" }
+openrgb-plugin = { git = "https://github.com/Bluscream/openrgb-plugin-rs", tag = "v0.2.4" }
 openrgb-plugin-core = { git = "https://github.com/Bluscream/openrgb-plugin-rs", tag = "v0.2.2" }
 openrgb-plugin-build = { git = "https://github.com/Bluscream/openrgb-plugin-rs", tag = "v0.2.2" }
 effects-core = { path = "crates/effects-core", package = "openrgb-effects-core" }
