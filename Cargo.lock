@@ -1807,7 +1807,7 @@ version = "0.12.5"
 dependencies = [
  "fastrand",
  "image",
- "openrgb-plugin-core",
+ "openrgb-plugin-core 0.2.5",
  "quick-xml 0.38.4",
  "regex",
  "serde",
@@ -1858,10 +1858,10 @@ dependencies = [
 
 [[package]]
 name = "openrgb-plugin"
-version = "0.2.5"
-source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.5#7c879b729590cd88f695b8169fd09a3635c640f6"
+version = "0.2.6"
+source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.6#ef26907bf4d78e2412568448784df0ecd65da4a9"
 dependencies = [
- "openrgb-plugin-core",
+ "openrgb-plugin-core 0.2.6",
  "serde_json",
 ]
 
@@ -1880,6 +1880,16 @@ dependencies = [
 name = "openrgb-plugin-core"
 version = "0.2.5"
 source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.5#7c879b729590cd88f695b8169fd09a3635c640f6"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "openrgb-plugin-core"
+version = "0.2.6"
+source = "git+https://github.com/Bluscream/openrgb-plugin-rs?tag=v0.2.6#ef26907bf4d78e2412568448784df0ecd65da4a9"
 dependencies = [
  "serde",
  "serde_json",
